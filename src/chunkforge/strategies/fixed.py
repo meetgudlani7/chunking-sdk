@@ -11,6 +11,7 @@ from chunkforge.planning.regions import Region
 
 def make_chunk(region: Region, start: int, end: int, strategy: str, context: Context) -> Chunk:
     spans: list[ElementSpan] = []
+    native: list[SourceLocation] = []
     index = max(0, bisect_right(region.element_starts, start) - 1)
     for e in islice(region.source_elements, index, None):
         if (e.source[0].char_start or 0) >= end:
@@ -20,6 +21,8 @@ def make_chunk(region: Region, start: int, end: int, strategy: str, context: Con
                 continue
             left, right = max(start, loc.char_start), min(end, loc.char_end)
             if left < right:
+                if any((loc.page, loc.slide, loc.sheet, loc.element_path, loc.time_end, loc.bbox)):
+                    native.append(loc.model_copy(update={"char_start": left, "char_end": right}))
                 spans.append(
                     ElementSpan(
                         element_id=e.id,
@@ -35,7 +38,7 @@ def make_chunk(region: Region, start: int, end: int, strategy: str, context: Con
         token_count=context.tokenizer.count(content),
         tokenizer_id=context.tokenizer.id,
         element_spans=tuple(spans),
-        source=(SourceLocation(char_start=start, char_end=end),),
+        source=(SourceLocation(char_start=start, char_end=end), *native),
         section_path=region.section_path,
         strategy=strategy,
     )

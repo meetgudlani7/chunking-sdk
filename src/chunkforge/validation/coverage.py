@@ -21,19 +21,34 @@ def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> 
         if chunk.id in ids or chunk.document_id != document.id:
             raise ChunkForgeError("invalid chunk identity")
         ids.add(chunk.id)
-        if chunk.kind != "leaf" or chunk.generated_context:
-            raise ChunkForgeError("unsupported Phase 1 chunk role or generated context")
+        if chunk.kind != "leaf":
+            raise ChunkForgeError("unsupported chunk role")
         if not chunk.content or len(chunk.content) != chunk.token_count:
             raise ChunkForgeError("empty chunk or incorrect token count")
         if chunk.tokenizer_id != "unicode_codepoint_v1" or chunk.token_count > max_tokens:
             raise ChunkForgeError("tokenizer or size violation")
-        if len(chunk.source) != 1:
+        if not chunk.source:
             raise ChunkForgeError("expected one contiguous source span")
         loc = chunk.source[0]
         a, b = loc.char_start, loc.char_end
         if a is None or b is None or not 0 <= a < b <= len(document.original_text):
             raise ChunkForgeError("invalid source range")
-        if a < previous or chunk.content != document.original_text[a:b]:
+        source_content = chunk.content
+        last_context_end = 0
+        for generated in chunk.generated_context:
+            if not last_context_end <= generated.start < generated.end <= len(chunk.content):
+                raise ChunkForgeError("invalid generated-context range")
+            last_context_end = generated.end
+        for generated in reversed(chunk.generated_context):
+            source_content = source_content[: generated.start] + source_content[generated.end :]
+        for native in chunk.source[1:]:
+            if (
+                native.char_start is None
+                or native.char_end is None
+                or not (a <= native.char_start <= native.char_end <= b)
+            ):
+                raise ChunkForgeError("native source lies outside chunk")
+        if a < previous or source_content != document.original_text[a:b]:
             raise ChunkForgeError("incorrect source content or order")
         previous = a
         rebuilt = ""
@@ -47,7 +62,7 @@ def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> 
                 raise ChunkForgeError("discontinuous element provenance")
             rebuilt += element.text[span.start : span.end]
             cursor = base + span.end
-        if rebuilt != chunk.content or cursor != b:
+        if rebuilt != source_content or cursor != b:
             raise ChunkForgeError("element provenance does not reconstruct chunk")
         ranges.append((a, b))
     covered = 0
@@ -64,5 +79,6 @@ def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> 
         eligible_chars=eligible,
         covered_chars=covered,
         repeated_source_chars=sum(b - a for a, b in ranges) - covered,
+        generated_context_chars=sum(g.end - g.start for c in chunks for g in c.generated_context),
         ratio=covered / eligible if eligible else 1.0,
     )

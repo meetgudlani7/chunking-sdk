@@ -10,17 +10,26 @@ from chunkforge.config.schema import Config
 from chunkforge.core.chunk import Chunk
 from chunkforge.core.context import Context, UnicodeTokenizer
 from chunkforge.core.document import Document
-from chunkforge.core.errors import ResourceLimit, UnsupportedFormat
+from chunkforge.core.errors import ChunkForgeError, ResourceLimit, UnsupportedFormat
 from chunkforge.core.source import Model, Source
+from chunkforge.parsers.adapters.pdf import PDFPlumberParser, PyPDFParser
 from chunkforge.parsers.detect import detect
+from chunkforge.parsers.native.csv import CSVParser
+from chunkforge.parsers.native.docx import DOCXParser
+from chunkforge.parsers.native.html import HTMLParser
+from chunkforge.parsers.native.json import JSONParser
 from chunkforge.parsers.native.markdown import MarkdownParser
+from chunkforge.parsers.native.pptx import PPTXParser
 from chunkforge.parsers.native.text import TextParser
+from chunkforge.parsers.native.xlsx import XLSXParser
+from chunkforge.parsers.native.xml import XMLParser
 from chunkforge.parsers.registry import ParserRegistry
 from chunkforge.planning.regions import regions
 from chunkforge.strategies.fixed import FixedChunker
 from chunkforge.strategies.recursive import RecursiveChunker
 from chunkforge.strategies.registry import ChunkerRegistry
 from chunkforge.strategies.structural import StructuralChunker
+from chunkforge.strategies.table import RecordChunker, TableChunker
 from chunkforge.validation.coverage import Coverage, validate
 
 
@@ -54,12 +63,28 @@ class Pipeline:
         chunkers: ChunkerRegistry | None = None,
     ) -> None:
         self.config = config or Config()
-        self.parsers = parsers or ParserRegistry([TextParser(), MarkdownParser()])
+        self.parsers = parsers or ParserRegistry(
+            [
+                TextParser(),
+                MarkdownParser(),
+                CSVParser(),
+                JSONParser(),
+                XMLParser(),
+                HTMLParser(),
+                DOCXParser(),
+                XLSXParser(),
+                PPTXParser(),
+                PyPDFParser(),
+                PDFPlumberParser(),
+            ]
+        )
         self.chunkers = chunkers or ChunkerRegistry(
             [
                 FixedChunker(),
                 RecursiveChunker(),
                 StructuralChunker(),
+                TableChunker(),
+                RecordChunker(),
             ]
         )
 
@@ -79,7 +104,7 @@ class Pipeline:
             raise ResourceLimit("input exceeds configured byte limit")
         source = Source(data=data, filename=filename)
         fmt = detect(source)
-        name = self.config.parser.markdown if fmt == "markdown" else self.config.parser.text
+        name = str(getattr(self.config.parser, "json_parser" if fmt == "json" else fmt))
         parser = self.parsers.get(name)
         if not parser.supports(source):
             raise UnsupportedFormat("configured parser does not support source")
@@ -87,8 +112,14 @@ class Pipeline:
             UnicodeTokenizer(),
             self.config.limits.max_chunks,
             self.config.limits.max_output_chars,
+            self.config.limits.max_pages,
         )
         document = parser.parse(source, context)
+        if (
+            self.config.parser.on_partial == "error"
+            and document.metadata.get("parse_coverage") == "partial"
+        ):
+            raise ChunkForgeError("parser reported excluded content under strict policy")
         if len(document.elements) > self.config.limits.max_elements:
             raise ResourceLimit("too many parsed elements")
         if len(document.original_text) > (
@@ -118,6 +149,9 @@ class Pipeline:
                 config_hash=self.config.effective_hash,
                 request_id=str(uuid4()),
                 warnings=document.diagnostics,
+                parse_coverage_status=str(
+                    document.metadata.get("parse_coverage", "complete decoded text")
+                ),
                 stage_timings={
                     "parse": parsed - start,
                     "chunk": chunked - parsed,
