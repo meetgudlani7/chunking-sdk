@@ -4,19 +4,24 @@ import asyncio
 import hmac
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from chunkforge import Pipeline
+from chunkforge.api.security import RateLimiter
 from chunkforge.config.loader import loads_yaml
 from chunkforge.config.schema import Config
 from chunkforge.core.errors import ChunkForgeError
 from chunkforge.intelligence.budget import BudgetLedger
+from chunkforge.pipeline.engine import Result
+from chunkforge.security.isolation import process_isolated
 
 STATUS = {
     "resource_limit": 413,
@@ -65,7 +70,12 @@ class BodyLimit:
 
 
 def create_app(
-    config: Config | None = None, *, token: str | None = None, max_concurrency: int = 2
+    config: Config | None = None,
+    *,
+    token: str | None = None,
+    max_concurrency: int = 2,
+    isolation: Literal["sandbox", "process", "inprocess"] = "sandbox",
+    requests_per_minute: int = 60,
 ) -> FastAPI:
     policy = config or Config()
     if max_concurrency < 1:
@@ -74,6 +84,7 @@ def create_app(
     app.add_middleware(BodyLimit, maximum=policy.limits.max_input_bytes + 131072)
     semaphore = asyncio.Semaphore(max_concurrency)
     ledger = BudgetLedger()
+    rate_limiter = RateLimiter(requests_per_minute)
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next: Callable[[Request], Awaitable[Any]]) -> Any:
@@ -81,13 +92,42 @@ def create_app(
             request.headers.get("authorization", ""), "Bearer " + token
         ):
             return JSONResponse({"error": {"code": "unauthorized"}}, status_code=401)
-        return await call_next(request)
+        if request.url.path == "/chunk" and not rate_limiter.allow(
+            request.client.host if request.client else "unknown"
+        ):
+            return JSONResponse(
+                {"error": {"code": "rate_limit"}}, status_code=429, headers={"Retry-After": "60"}
+            )
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = str(uuid4())
+        return response
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.post("/chunk")
+    @app.post(
+        "/chunk",
+        response_model=Result,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "multipart/form-data": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["file"],
+                            "properties": {
+                                "file": {"type": "string", "format": "binary"},
+                                "config_yaml": {"type": "string"},
+                                "preset": {"type": "string", "enum": ["local"]},
+                            },
+                        }
+                    }
+                },
+            }
+        },
+    )
     async def chunk(request: Request) -> JSONResponse:
         acquired = False
         try:
@@ -97,7 +137,9 @@ def create_app(
             except TimeoutError:
                 return JSONResponse({"error": {"code": "concurrency_limit"}}, status_code=429)
             async with request.form(max_files=1, max_fields=2, max_part_size=65536) as form:
-                if set(form.keys()) - {"file", "config_yaml", "preset"}:
+                if set(form.keys()) - {"file", "config_yaml", "preset"} or any(
+                    len(form.getlist(key)) != 1 for key in form
+                ):
                     return JSONResponse({"error": {"code": "invalid_multipart"}}, status_code=400)
                 file = form.get("file")
                 config_yaml, preset = form.get("config_yaml"), form.get("preset")
@@ -118,6 +160,9 @@ def create_app(
                     candidate = loads_yaml(config_yaml)
                     if (
                         candidate.parser.enable_ocr != policy.parser.enable_ocr
+                        or candidate.parser.enable_legacy != policy.parser.enable_legacy
+                        or candidate.parser.enable_media != policy.parser.enable_media
+                        or candidate.parser.whisper_model != policy.parser.whisper_model
                         or candidate.parser.enable_local_services
                         != policy.parser.enable_local_services
                         or candidate.intelligence.embeddings != policy.intelligence.embeddings
@@ -143,10 +188,22 @@ def create_app(
                     )
                 data = await file.read(effective.limits.max_input_bytes + 1)
                 filename = Path((file.filename or "document.txt").replace("\\", "/")).name
-                result = await run_in_threadpool(
-                    Pipeline(effective, budget=ledger).process_bytes, data, filename=filename
-                )
+                if isolation == "inprocess":
+                    result = await run_in_threadpool(
+                        Pipeline(effective, budget=ledger).process_bytes, data, filename=filename
+                    )
+                else:
+                    result = await run_in_threadpool(
+                        process_isolated,
+                        data,
+                        filename=filename,
+                        config=effective,
+                        isolation=isolation,
+                        budget=ledger,
+                    )
                 return JSONResponse(result.model_dump(mode="json"))
+        except HTTPException:
+            return JSONResponse({"error": {"code": "invalid_multipart"}}, status_code=400)
         except ChunkForgeError as exc:
             return JSONResponse(
                 {"error": {"code": exc.code, "message": str(exc)}},

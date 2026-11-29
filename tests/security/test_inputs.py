@@ -27,3 +27,14 @@ def test_archive_traversal() -> None:
         archive.writestr("../unsafe", b"data")
     with pytest.raises(ChunkForgeError, match="unsafe"):
         Pipeline().process_bytes(buffer.getvalue(), filename="x.docx")
+
+
+def test_tampered_native_pointer() -> None:
+    from chunkforge.validation.coverage import validate
+
+    result = Pipeline().process_bytes(b"<p>text</p>", filename="x.html")
+    first = result.chunks[0]
+    native = first.source[1].model_copy(update={"element_path": "/invented"})
+    bad = first.model_copy(update={"source": (first.source[0], native)})
+    with pytest.raises(ChunkForgeError, match="native source"):
+        validate(result.document, (bad,), 512)

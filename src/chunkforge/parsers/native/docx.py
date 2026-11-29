@@ -19,7 +19,7 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 def paragraph_text(node: XMLElement) -> str:
     return "".join(
         (el.text or "")
-        if el.tag in {W + "t", W + "delText", W + "instrText"}
+        if el.tag.rsplit("}", 1)[-1] in {"t", "delText", "instrText"}
         else "\t"
         if el.tag == W + "tab"
         else "\n"

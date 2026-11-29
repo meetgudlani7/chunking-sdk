@@ -59,3 +59,40 @@ def test_cli(tmp_path) -> None:
         app, ["serve", "--host", "0.0.0.0"], env={"CHUNKFORGE_API_TOKEN": ""}
     )
     assert response.exit_code != 0
+
+
+def test_api_rate_limit_and_openapi() -> None:
+    from fastapi.testclient import TestClient
+
+    from chunkforge.api.app import create_app
+
+    with TestClient(create_app(requests_per_minute=1, isolation="inprocess")) as http:
+        assert http.post("/chunk", files={"file": ("x.txt", b"x")}).status_code == 200
+        response = http.post("/chunk", files={"file": ("x.txt", b"x")})
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "60"
+        schema = http.get("/openapi.json").json()
+        assert "multipart/form-data" in schema["paths"]["/chunk"]["post"]["requestBody"]["content"]
+
+
+def test_request_body_limit_without_content_length() -> None:
+    http = client(Config(limits=Limits(max_input_bytes=1)))
+    response = http.post(
+        "/chunk",
+        content=iter([b"x" * 65536] * 3),
+        headers={"content-type": "application/octet-stream"},
+    )
+    # Unsupported multipart can be rejected before reading body; no document reaches a parser.
+    assert response.status_code in (400, 413)
+
+
+def test_api_cannot_enable_hosted_provider_or_choose_model_path() -> None:
+    for config in (
+        "intelligence: {embeddings: {model_dir: /etc}}",
+        "intelligence: {advanced: {allow_remote: true}}",
+        "parser: {enable_ocr: true}",
+    ):
+        response = client().post(
+            "/chunk", files={"file": ("x.txt", b"hello")}, data={"config_yaml": config}
+        )
+        assert response.status_code == 422

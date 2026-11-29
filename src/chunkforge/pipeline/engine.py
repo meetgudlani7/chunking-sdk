@@ -25,6 +25,8 @@ from chunkforge.intelligence.base import EmbeddingProvider
 from chunkforge.intelligence.budget import BudgetLedger
 from chunkforge.intelligence.embeddings import ONNXEmbeddings
 from chunkforge.parsers.adapters.grobid import GROBIDParser
+from chunkforge.parsers.adapters.legacy import LegacyParser
+from chunkforge.parsers.adapters.media import MediaParser
 from chunkforge.parsers.adapters.pdf import PDFPlumberParser, PyPDFParser
 from chunkforge.parsers.adapters.tesseract import PDFOCRParser, TesseractParser
 from chunkforge.parsers.adapters.text_formats import LaTeXParser, RTFParser
@@ -43,6 +45,7 @@ from chunkforge.parsers.native.pptx import PPTXParser
 from chunkforge.parsers.native.text import TextParser
 from chunkforge.parsers.native.xlsx import XLSXParser
 from chunkforge.parsers.native.xml import XMLParser
+from chunkforge.parsers.quality import ParseQuality, assess
 from chunkforge.parsers.registry import ParserRegistry
 from chunkforge.planning.planner import plan_regions
 from chunkforge.strategies.base import Chunker
@@ -59,12 +62,16 @@ from chunkforge.validation.coverage import Coverage, validate
 
 
 class Diagnostics(Model):
+    isolation: str = "inprocess"
+    worker_peak_rss_bytes: int | None = None
     requested_mode: str = "rule"
     effective_mode: str = "rule"
     parser: str
     config_hash: str
     request_id: str
     stage_timings: dict[str, float] = Field(default_factory=dict)
+    parse_quality: ParseQuality | None = None
+    parser_fallback_reason: str | None = None
     parse_coverage_status: str = "all decoded source characters retained"
     provider_calls: int = 0
     provider_reserved_tokens: int = 0
@@ -118,6 +125,8 @@ class Pipeline:
                 TesseractParser(),
                 PDFOCRParser(),
                 GROBIDParser(),
+                LegacyParser(),
+                MediaParser(self.config.parser.whisper_model),
             ]
         )
         self.chunkers = chunkers or ChunkerRegistry(
@@ -150,6 +159,10 @@ class Pipeline:
         fmt = detect(source)
         if fmt == "image" and not self.config.parser.enable_ocr:
             raise BackendUnavailable("OCR is disabled; explicitly enable parser.enable_ocr")
+        if fmt == "legacy" and not self.config.parser.enable_legacy:
+            raise BackendUnavailable("legacy conversion is disabled")
+        if fmt == "media" and not self.config.parser.enable_media:
+            raise BackendUnavailable("media transcription is disabled")
         name = str(getattr(self.config.parser, "json_parser" if fmt == "json" else fmt))
         if name == "tesseract_pdf" and not self.config.parser.enable_ocr:
             raise BackendUnavailable("PDF OCR is disabled")
@@ -169,7 +182,19 @@ class Pipeline:
             self.config.limits.max_output_chars,
             self.config.limits.max_pages,
         )
-        document = parser.parse(source, context)
+        parser_fallback_reason: str | None = None
+        try:
+            document = parser.parse(source, context)
+        except ChunkForgeError as exc:
+            allowed = isinstance(exc, BackendUnavailable) or "no extractable text" in str(exc)
+            fallback = self.config.parser.pdf_fallback
+            if fmt != "pdf" or fallback == "none" or fallback == name or not allowed:
+                raise
+            parser_fallback_reason = f"{name} unavailable or empty; selected {fallback}"
+            parser = self.parsers.get(fallback)
+            document = parser.parse(source, context)
+        except Exception as exc:
+            raise ChunkForgeError("document parser failed") from exc
         if (
             self.config.parser.on_partial == "error"
             and document.metadata.get("parse_coverage") == "partial"
@@ -305,6 +330,8 @@ class Pipeline:
             coverage=coverage,
             diagnostics=Diagnostics(
                 parser=parser.name,
+                parse_quality=assess(document),
+                parser_fallback_reason=parser_fallback_reason,
                 requested_mode=requested_mode,
                 effective_mode=effective_mode,
                 fallback_reason=fallback_reason,

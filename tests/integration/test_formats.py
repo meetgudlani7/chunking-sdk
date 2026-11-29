@@ -149,3 +149,37 @@ def test_table_generated_header_coverage() -> None:
     assert result.coverage.generated_context_chars == 7
     assert result.coverage.ratio == 1
     assert result.chunks[-1].source[1].element_path is not None
+
+
+def test_known_pdf_backend_fallback() -> None:
+    from chunkforge.core.errors import BackendUnavailable
+    from chunkforge.parsers.builder import DocumentBuilder
+    from chunkforge.parsers.registry import ParserRegistry
+
+    class Missing:
+        name = "pypdf"
+
+        def supports(self, source):
+            return True
+
+        def capabilities(self):
+            return {"text"}
+
+        def parse(self, source, context):
+            raise BackendUnavailable("synthetic unavailable backend")
+
+    class Fallback(Missing):
+        name = "pdfplumber"
+
+        def parse(self, source, context):
+            builder = DocumentBuilder(source, "pdf", "application/pdf")
+            builder.add("Recovered text")
+            return builder.finish()
+
+    result = Pipeline(
+        Config(parser=ParserConfig(pdf_fallback="pdfplumber")),
+        parsers=ParserRegistry([Missing(), Fallback()]),
+    ).process_bytes(b"%PDF-", filename="x.pdf")
+    assert result.diagnostics.parser == "pdfplumber"
+    assert result.diagnostics.parser_fallback_reason
+    assert result.coverage.ratio == 1

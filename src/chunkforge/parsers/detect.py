@@ -21,6 +21,20 @@ def detect(source: Source) -> str:
     from chunkforge.parsers.archive import open_archive
 
     data = source.data
+    if data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+        if Path(source.filename).suffix.lower() in {".doc", ".xls", ".ppt"}:
+            return "legacy"
+        raise UnsupportedFormat("unrecognized OLE container")
+    if Path(source.filename).suffix.lower() in {
+        ".wav",
+        ".mp3",
+        ".m4a",
+        ".mp4",
+        ".webm",
+        ".flac",
+        ".ogg",
+    }:
+        return "media"
     if data.startswith(b"%PDF-"):
         return "pdf"
     if data.startswith(b"PK"):

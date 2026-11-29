@@ -12,6 +12,11 @@ StrategyName = Literal[
 
 class ParserConfig(Model):
     enable_ocr: bool = False
+    enable_legacy: bool = False
+    enable_media: bool = False
+    whisper_model: str | None = None
+    legacy: Literal["libreoffice"] = "libreoffice"
+    media: Literal["whisper_cpp"] = "whisper_cpp"
     enable_local_services: bool = False
     text: Literal["native_text"] = "native_text"
     markdown: Literal["native_markdown"] = "native_markdown"
@@ -35,6 +40,7 @@ class ParserConfig(Model):
     rtf: Literal["native_rtf"] = "native_rtf"
     latex: Literal["native_latex"] = "native_latex"
     image: Literal["tesseract"] = "tesseract"
+    pdf_fallback: Literal["none", "pypdf", "pdfplumber"] = "none"
     on_partial: Literal["warn", "error"] = "warn"
 
 
@@ -90,6 +96,9 @@ class PlanningConfig(Model):
 
 
 class Limits(Model):
+    timeout_seconds: float = Field(default=30, ge=0.05, le=30)
+    memory_mib: int = Field(default=1024, ge=32, le=4096)
+    max_output_bytes: int = Field(default=100 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
     max_pages: int = Field(default=200, ge=1, le=200)
     max_input_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
     max_elements: int = Field(default=100000, ge=1, le=100000)

@@ -1,0 +1,80 @@
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from chunkforge.config.schema import Config
+from chunkforge.core.errors import BackendUnavailable
+
+
+def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[str]:
+    import chunkforge
+
+    package = Path(chunkforge.__file__).parent.resolve()
+    reads = {
+        str(Path(sys.prefix).resolve()),
+        str(Path(sys.base_prefix).resolve()),
+        str(package),
+        str(scratch.resolve()),
+        "/usr",
+        "/bin",
+        "/sbin",
+        "/lib",
+        "/lib64",
+        "/System",
+        "/Library/Apple",
+        "/Applications/LibreOffice.app",
+        "/opt/homebrew",
+        "/private/etc",
+        "/etc/ld.so.cache",
+        "/etc/fonts",
+        "/dev",
+    }
+    for asset in (
+        config.intelligence.embeddings.model_dir,
+        config.chunking.tokenizer_path,
+        config.parser.whisper_model,
+    ):
+        if asset:
+            path = Path(asset).resolve()
+            reads.add(str(path if path.is_dir() else path.parent))
+    if sys.platform == "darwin":
+        if not shutil.which("sandbox-exec"):
+            raise BackendUnavailable("native sandbox-exec is unavailable")
+        parents = {str(parent) for path in reads for parent in Path(path).parents}
+        subpaths = " ".join(f"(subpath {json.dumps(path)})" for path in sorted(reads))
+        subpaths += " " + " ".join(f"(literal {json.dumps(path)})" for path in sorted(parents))
+        writable = f'(subpath {json.dumps(str(scratch.resolve()))}) (literal "/dev/null")'
+        profile = (
+            "(version 1)(allow default)(deny network*)"
+            f"(deny file-read-data (require-not (require-any {subpaths})))"
+            f"(deny file-write* (require-not (require-any {writable})))"
+        )
+        return ["sandbox-exec", "-p", profile, *command]
+    if sys.platform.startswith("linux"):
+        binary = shutil.which("bwrap")
+        if binary is None:
+            raise BackendUnavailable(
+                "sandbox mode requires bubblewrap; install it or use a restricted container"
+            )
+        wrapped = [
+            binary,
+            "--die-with-parent",
+            "--new-session",
+            "--unshare-net",
+            "--unshare-pid",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--tmpfs",
+            "/tmp",
+        ]
+        for path in sorted(reads):
+            if Path(path).exists() and path not in {str(scratch.resolve()), "/dev"}:
+                wrapped.extend(["--ro-bind", path, path])
+        wrapped.extend(
+            ["--bind", str(scratch.resolve()), str(scratch.resolve()), "--chdir", str(scratch)]
+        )
+        return [*wrapped, "--", *command]
+    raise BackendUnavailable("native sandbox is unavailable on this platform")
