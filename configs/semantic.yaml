@@ -1,0 +1,13 @@
+version: 1
+intelligence:
+  mode: semantic
+  fallback: rule
+  embeddings:
+    model_dir: models/bge-small-en-v1.5
+    profile: bge
+    local_only: true
+  semantic:
+    threshold: quantile
+    quantile: 0.8
+planning:
+  default: semantic

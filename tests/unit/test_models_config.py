@@ -22,7 +22,7 @@ from chunkforge.core.source import SourceLocation
         "x: !!python/object:os.system {}",
         "x: " + "[" * 17 + "0" + "]" * 17,
         "x: " + "a" * 65536,
-        "planning: {default: semantic}",
+        "planning: {default: unavailable}",
         "version: true",
         "[a, b]",
     ],

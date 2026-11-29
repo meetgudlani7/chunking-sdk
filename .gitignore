@@ -10,3 +10,7 @@ site/
 .env
 *.egg-info/
 .DS_Store
+models/
+.coverage
+htmlcov/
+coverage.xml

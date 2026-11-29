@@ -36,7 +36,7 @@ Authoritative specification: CHUNKFORGE_MASTER_PLAN.md (read in full).
 ## Full-project continuation (authorized 2026-11-29)
 - [x] Phase 2: structured/office/PDF formats, table chunking, API/CLI, Docker, contract tests.
 - [x] Phase 3: domain evidence, ordered regional rules, clause/code and hierarchy.
-- [ ] Phase 4: local embedding interfaces, offline semantic splitting, cache and benchmarks.
+- [x] Phase 4: local embedding interfaces, offline semantic splitting, cache and benchmarks.
 - [ ] Phase 5: opt-in advanced providers, bounded budgets/fallback, extended formats and OCR.
 - [ ] Phase 6: process isolation, deployment recipes, SBOM/audits, fuzz/load tests, release report.
 - [ ] Push incremental verified commits to the user-provided GitHub repository.
@@ -61,3 +61,10 @@ Add local-only embedding provider protocol and ONNX adapter, bounded sentence in
 revision/content cache, robust adjacent-cosine semantic splitting and explicit fallback.
 Use deterministic fake vectors for algorithm tests; separately verify a local model if
 weights and runtime can be installed. Add reproducible synthetic comparative benchmarks.
+
+Phase 4 verification: 100 tests passed, including actual local ONNX inference; benchmark
+results stored. See docs/phase-4-report.md. No retrieval improvement claim.
+### Phase 5 plan
+Add constrained advice-only advanced providers with explicit server approval, account
+budgets, schema/ID validation and simulated failure fallback. Add code/email/notebook,
+EPUB/ODF/RTF/LaTeX and OCR adapters with safe defaults and explicit exclusions.

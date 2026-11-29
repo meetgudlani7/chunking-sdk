@@ -16,10 +16,25 @@
           "type": "integer"
         },
         "tokenizer": {
-          "const": "unicode_codepoint_v1",
           "default": "unicode_codepoint_v1",
+          "enum": [
+            "unicode_codepoint_v1",
+            "hf_local"
+          ],
           "title": "Tokenizer",
           "type": "string"
+        },
+        "tokenizer_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokenizer Path"
         },
         "max_tokens": {
           "default": 512,
@@ -50,13 +65,100 @@
       "title": "ChunkingConfig",
       "type": "object"
     },
+    "EmbeddingsConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "model_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Dir"
+        },
+        "profile": {
+          "default": "bge",
+          "enum": [
+            "bge",
+            "e5"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "local_only": {
+          "const": true,
+          "default": true,
+          "title": "Local Only",
+          "type": "boolean"
+        },
+        "batch_size": {
+          "default": 16,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "max_input_tokens": {
+          "default": 512,
+          "maximum": 512,
+          "minimum": 16,
+          "title": "Max Input Tokens",
+          "type": "integer"
+        },
+        "cache_entries": {
+          "default": 2048,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Cache Entries",
+          "type": "integer"
+        }
+      },
+      "title": "EmbeddingsConfig",
+      "type": "object"
+    },
     "IntelligenceConfig": {
       "additionalProperties": false,
       "properties": {
         "mode": {
-          "const": "rule",
           "default": "rule",
+          "enum": [
+            "rule",
+            "semantic"
+          ],
           "title": "Mode",
+          "type": "string"
+        },
+        "embeddings": {
+          "$ref": "#/$defs/EmbeddingsConfig",
+          "default": {
+            "model_dir": null,
+            "profile": "bge",
+            "local_only": true,
+            "batch_size": 16,
+            "max_input_tokens": 512,
+            "cache_entries": 2048
+          }
+        },
+        "semantic": {
+          "$ref": "#/$defs/SemanticConfig",
+          "default": {
+            "threshold": "quantile",
+            "quantile": 0.8,
+            "mad_scale": 1.5,
+            "debug": false
+          }
+        },
+        "fallback": {
+          "default": "rule",
+          "enum": [
+            "rule",
+            "error"
+          ],
+          "title": "Fallback",
           "type": "string"
         }
       },
@@ -209,7 +311,8 @@
                 "table",
                 "record",
                 "clause",
-                "code"
+                "code",
+                "semantic"
               ],
               "type": "string"
             },
@@ -259,7 +362,8 @@
             "table",
             "record",
             "clause",
-            "code"
+            "code",
+            "semantic"
           ],
           "type": "string",
           "default": "recursive",
@@ -365,7 +469,8 @@
             "table",
             "record",
             "clause",
-            "code"
+            "code",
+            "semantic"
           ],
           "title": "Use",
           "type": "string"
@@ -376,6 +481,41 @@
         "use"
       ],
       "title": "Rule",
+      "type": "object"
+    },
+    "SemanticConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "threshold": {
+          "default": "quantile",
+          "enum": [
+            "quantile",
+            "mad"
+          ],
+          "title": "Threshold",
+          "type": "string"
+        },
+        "quantile": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Quantile",
+          "type": "number"
+        },
+        "mad_scale": {
+          "default": 1.5,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Mad Scale",
+          "type": "number"
+        },
+        "debug": {
+          "default": false,
+          "title": "Debug",
+          "type": "boolean"
+        }
+      },
+      "title": "SemanticConfig",
       "type": "object"
     }
   },
@@ -408,7 +548,22 @@
     "intelligence": {
       "$ref": "#/$defs/IntelligenceConfig",
       "default": {
-        "mode": "rule"
+        "mode": "rule",
+        "embeddings": {
+          "batch_size": 16,
+          "cache_entries": 2048,
+          "local_only": true,
+          "max_input_tokens": 512,
+          "model_dir": null,
+          "profile": "bge"
+        },
+        "semantic": {
+          "debug": false,
+          "mad_scale": 1.5,
+          "quantile": 0.8,
+          "threshold": "quantile"
+        },
+        "fallback": "rule"
       }
     },
     "planning": {
@@ -426,6 +581,7 @@
         "hierarchy": false,
         "parent_max_tokens": 2048,
         "tokenizer": "unicode_codepoint_v1",
+        "tokenizer_path": null,
         "max_tokens": 512,
         "target_tokens": 384,
         "min_tokens": 80,

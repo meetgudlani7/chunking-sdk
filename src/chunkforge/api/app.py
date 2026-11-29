@@ -114,6 +114,19 @@ def create_app(
                             {"error": {"code": "invalid_configuration"}}, status_code=422
                         )
                     candidate = loads_yaml(config_yaml)
+                    if (
+                        candidate.intelligence.embeddings != policy.intelligence.embeddings
+                        or candidate.chunking.tokenizer_path != policy.chunking.tokenizer_path
+                    ):
+                        return JSONResponse(
+                            {
+                                "error": {
+                                    "code": "invalid_configuration",
+                                    "message": "request cannot change server model assets",
+                                }
+                            },
+                            status_code=422,
+                        )
                     # Server ceilings take precedence over user-supplied request settings.
                     limits = {
                         key: min(value, getattr(policy.limits, key))

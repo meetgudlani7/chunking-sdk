@@ -1,4 +1,5 @@
 from chunkforge.core.chunk import Chunk
+from chunkforge.core.context import Tokenizer, UnicodeTokenizer
 from chunkforge.core.document import Document
 from chunkforge.core.errors import ChunkForgeError
 from chunkforge.core.source import Model
@@ -17,7 +18,9 @@ def validate(
     chunks: tuple[Chunk, ...],
     max_tokens: int,
     parent_max_tokens: int | None = None,
+    tokenizer: Tokenizer | None = None,
 ) -> Coverage:
+    tokenizer = tokenizer or UnicodeTokenizer()
     ids: set[str] = set()
     by_id = {e.id: e for e in document.elements}
     ranges: list[tuple[int, int]] = []
@@ -33,10 +36,10 @@ def validate(
                 raise ChunkForgeError("invalid parent chunk reference")
         if chunk.kind == "parent" and chunk.parent_id is not None:
             raise ChunkForgeError("parent chunk cannot have a parent")
-        if not chunk.content or len(chunk.content) != chunk.token_count:
+        if not chunk.content or tokenizer.count(chunk.content) != chunk.token_count:
             raise ChunkForgeError("empty chunk or incorrect token count")
         limit = (parent_max_tokens or max_tokens) if chunk.kind == "parent" else max_tokens
-        if chunk.tokenizer_id != "unicode_codepoint_v1" or chunk.token_count > limit:
+        if chunk.tokenizer_id != tokenizer.id or chunk.token_count > limit:
             raise ChunkForgeError("tokenizer or size violation")
         if not chunk.source:
             raise ChunkForgeError("expected one contiguous source span")

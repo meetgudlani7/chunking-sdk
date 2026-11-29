@@ -16,6 +16,7 @@ dependencies = [
     "defusedxml>=0.7,<1",
     "beautifulsoup4>=4.12,<5",
     "typer>=0.15,<1",
+    "numpy>=2,<2.4",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,11 @@ office = [
 pdf = [
     "pdfplumber>=0.11,<1",
     "pypdf>=5,<7",
+]
+semantic = [
+    "huggingface-hub>=0.28,<2",
+    "onnxruntime>=1.20,<2",
+    "tokenizers>=0.21,<1",
 ]
 
 [dependency-groups]
@@ -68,5 +74,5 @@ addopts = "-ra"
 chunkforge = "chunkforge.cli:app"
 
 [[tool.mypy.overrides]]
-module = ["openpyxl", "openpyxl.*"]
+module = ["openpyxl", "openpyxl.*", "onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
