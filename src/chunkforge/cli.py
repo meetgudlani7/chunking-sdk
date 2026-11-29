@@ -46,5 +46,18 @@ def serve(host: str = "127.0.0.1", port: int = 8000, config: Path | None = None)
     uvicorn.run(create_app(policy, token=token), host=host, port=port)
 
 
+models = typer.Typer(help="Explicit local model setup; processing never downloads models.")
+app.add_typer(models, name="models")
+
+
+@models.command("fetch")
+def models_fetch(
+    destination: Path, repo: str = "BAAI/bge-small-en-v1.5", revision: str = "main"
+) -> None:
+    from chunkforge.intelligence.models import fetch_model
+
+    typer.echo(str(fetch_model(repo, destination, revision)))
+
+
 if __name__ == "__main__":
     app()

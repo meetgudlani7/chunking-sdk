@@ -23,7 +23,9 @@ def plan_regions(
     if not config.rules:
         return tuple(
             PlannedRegion(r, config.override or config.default)
-            for r in regions(document, (config.override or config.default) == "structural")
+            for r in regions(
+                document, (config.override or config.default) in {"structural", "semantic"}
+            )
         )
     by_id = {e.id: e for e in document.elements}
     heading_stack: list[tuple[int, str, str]] = []

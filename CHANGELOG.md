@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+- Add offline ONNX semantics, revision/hash-verified assets and local tokenizer alignment.
+- Add transparent fallback, robust boundaries and a fixed-retriever smoke benchmark.
+- Validate 100 tests including actual BGE inference without network access.
+
 ## 0.3.0 — unreleased
 
 - Add deterministic domain evidence and abstention, ordered region rules and explicit overrides.

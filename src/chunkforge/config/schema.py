@@ -5,7 +5,9 @@ from pydantic import Field, field_validator, model_validator
 
 from chunkforge.core.source import Model
 
-StrategyName = Literal["fixed", "recursive", "structural", "table", "record", "clause", "code"]
+StrategyName = Literal[
+    "fixed", "recursive", "structural", "table", "record", "clause", "code", "semantic"
+]
 
 
 class ParserConfig(Model):
@@ -27,7 +29,8 @@ class ParserConfig(Model):
 class ChunkingConfig(Model):
     hierarchy: bool = False
     parent_max_tokens: int = Field(default=2048, ge=1, le=100000)
-    tokenizer: Literal["unicode_codepoint_v1"] = "unicode_codepoint_v1"
+    tokenizer: Literal["unicode_codepoint_v1", "hf_local"] = "unicode_codepoint_v1"
+    tokenizer_path: str | None = None
     max_tokens: int = Field(default=512, ge=1, le=100000)
     target_tokens: int = Field(default=384, ge=1)
     min_tokens: int = Field(default=80, ge=0)
@@ -82,8 +85,27 @@ class Limits(Model):
     max_output_chars: int = Field(default=40 * 1024 * 1024, ge=1, le=40 * 1024 * 1024)
 
 
+class EmbeddingsConfig(Model):
+    model_dir: str | None = None
+    profile: Literal["bge", "e5"] = "bge"
+    local_only: Literal[True] = True
+    batch_size: int = Field(default=16, ge=1, le=64)
+    max_input_tokens: int = Field(default=512, ge=16, le=512)
+    cache_entries: int = Field(default=2048, ge=0, le=10000)
+
+
+class SemanticConfig(Model):
+    threshold: Literal["quantile", "mad"] = "quantile"
+    quantile: float = Field(default=0.8, ge=0, le=1)
+    mad_scale: float = Field(default=1.5, ge=0, le=10)
+    debug: bool = False
+
+
 class IntelligenceConfig(Model):
-    mode: Literal["rule"] = "rule"
+    mode: Literal["rule", "semantic"] = "rule"
+    embeddings: EmbeddingsConfig = EmbeddingsConfig()
+    semantic: SemanticConfig = SemanticConfig()
+    fallback: Literal["rule", "error"] = "rule"
 
 
 class Config(Model):

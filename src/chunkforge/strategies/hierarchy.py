@@ -32,9 +32,13 @@ def attach_parents(
         if group:
             first = group[0].source[0].char_start
             assert first is not None
-            if chunk.section_path != group[0].section_path or end - first > plan.parent_max_tokens:
+            if (
+                chunk.section_path != group[0].section_path
+                or context.tokenizer.count(document.original_text[first:end])
+                > plan.parent_max_tokens
+            ):
                 flush()
-        if end - start > plan.parent_max_tokens:
+        if context.tokenizer.count(document.original_text[start:end]) > plan.parent_max_tokens:
             flush()
             leaves.append(
                 chunk.model_copy(

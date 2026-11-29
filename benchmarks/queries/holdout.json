@@ -1,0 +1,26 @@
+[
+  {
+    "file": "benchmarks/fixtures/holdout/finance.md",
+    "category": "finance",
+    "query": "What was the reported annual revenue?",
+    "answer": "Annual revenue was 420 million dollars."
+  },
+  {
+    "file": "benchmarks/fixtures/holdout/legal.md",
+    "category": "legal",
+    "query": "When can either party terminate the agreement?",
+    "answer": "Either party may terminate with thirty days written notice."
+  },
+  {
+    "file": "benchmarks/fixtures/holdout/research.md",
+    "category": "research",
+    "query": "What temperature was used in the experiment?",
+    "answer": "The experimental temperature was 275 kelvin."
+  },
+  {
+    "file": "benchmarks/fixtures/holdout/technical.md",
+    "category": "technical",
+    "query": "Which endpoint creates a project?",
+    "answer": "POST /v1/projects creates a new project."
+  }
+]

@@ -6,6 +6,7 @@ from chunkforge.core.chunk import Chunk, ElementSpan
 from chunkforge.core.context import Context
 from chunkforge.core.errors import ResourceLimit
 from chunkforge.core.source import SourceLocation, stable_id
+from chunkforge.core.tokenizers import fitting_end
 from chunkforge.planning.regions import Region
 
 
@@ -61,11 +62,29 @@ class FixedChunker:
         return bounds
 
     def chunk(self, region: Region, plan: ChunkingConfig, context: Context) -> list[Chunk]:
-        if context.tokenizer.id != "unicode_codepoint_v1":
-            raise ValueError("Phase 1 strategies require the Unicode-codepoint tokenizer")
+
         result: list[Chunk] = []
         total = 0
-        for a, b in self.boundaries(region, plan):
+        bounds = self.boundaries(region, plan)
+        if context.tokenizer.id != "unicode_codepoint_v1":
+            refined: list[tuple[int, int]] = []
+            text = region.document.original_text
+            for left, right in bounds:
+                while left < right:
+                    stop = fitting_end(text, left, right, plan.max_tokens, context.tokenizer.count)
+                    refined.append((left, stop))
+                    if stop == right:
+                        break
+                    overlap_start = stop
+                    while (
+                        overlap_start > left + 1
+                        and context.tokenizer.count(text[overlap_start - 1 : stop])
+                        <= plan.overlap_tokens
+                    ):
+                        overlap_start -= 1
+                    left = max(left + 1, overlap_start)
+            bounds = refined
+        for a, b in bounds:
             total += b - a
             if len(result) >= context.max_chunks or total > context.max_output_chars:
                 raise ResourceLimit("chunk generation exceeds output limits")

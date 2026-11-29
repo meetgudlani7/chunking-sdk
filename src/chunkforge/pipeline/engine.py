@@ -8,11 +8,20 @@ from pydantic import Field
 from chunkforge.config.loader import load_yaml
 from chunkforge.config.schema import Config
 from chunkforge.core.chunk import Chunk
-from chunkforge.core.context import Context, UnicodeTokenizer
+from chunkforge.core.context import Context, Tokenizer, UnicodeTokenizer
 from chunkforge.core.document import Document
-from chunkforge.core.errors import ChunkForgeError, ResourceLimit, UnsupportedFormat
+from chunkforge.core.errors import (
+    BackendUnavailable,
+    ChunkForgeError,
+    InvalidConfiguration,
+    ResourceLimit,
+    UnsupportedFormat,
+)
 from chunkforge.core.source import Model, Source
+from chunkforge.core.tokenizers import LocalTokenizer
 from chunkforge.domains.local import LocalDomainAnalyzer
+from chunkforge.intelligence.base import EmbeddingProvider
+from chunkforge.intelligence.embeddings import ONNXEmbeddings
 from chunkforge.parsers.adapters.pdf import PDFPlumberParser, PyPDFParser
 from chunkforge.parsers.detect import detect
 from chunkforge.parsers.native.csv import CSVParser
@@ -26,12 +35,14 @@ from chunkforge.parsers.native.xlsx import XLSXParser
 from chunkforge.parsers.native.xml import XMLParser
 from chunkforge.parsers.registry import ParserRegistry
 from chunkforge.planning.planner import plan_regions
+from chunkforge.strategies.base import Chunker
 from chunkforge.strategies.clause import ClauseChunker
 from chunkforge.strategies.code import CodeChunker
 from chunkforge.strategies.fixed import FixedChunker
 from chunkforge.strategies.hierarchy import attach_parents
 from chunkforge.strategies.recursive import RecursiveChunker
 from chunkforge.strategies.registry import ChunkerRegistry
+from chunkforge.strategies.semantic import SemanticChunker
 from chunkforge.strategies.structural import StructuralChunker
 from chunkforge.strategies.table import RecordChunker, TableChunker
 from chunkforge.validation.coverage import Coverage, validate
@@ -65,8 +76,10 @@ class Pipeline:
         *,
         parsers: ParserRegistry | None = None,
         chunkers: ChunkerRegistry | None = None,
+        embeddings: EmbeddingProvider | None = None,
     ) -> None:
         self.config = config or Config()
+        self.embeddings = embeddings
         self.parsers = parsers or ParserRegistry(
             [
                 TextParser(),
@@ -114,8 +127,13 @@ class Pipeline:
         parser = self.parsers.get(name)
         if not parser.supports(source):
             raise UnsupportedFormat("configured parser does not support source")
+        tokenizer: Tokenizer = UnicodeTokenizer()
+        if self.config.chunking.tokenizer == "hf_local":
+            if not self.config.chunking.tokenizer_path:
+                raise InvalidConfiguration("hf_local requires a tokenizer_path")
+            tokenizer = LocalTokenizer(self.config.chunking.tokenizer_path)
         context = Context(
-            UnicodeTokenizer(),
+            tokenizer,
             self.config.limits.max_chunks,
             self.config.limits.max_output_chars,
             self.config.limits.max_pages,
@@ -134,18 +152,74 @@ class Pipeline:
             raise ResourceLimit("source cannot fit within output chunk limit")
         parsed = perf_counter()
         document = LocalDomainAnalyzer().enrich(document, context)
-        planned = plan_regions(document, self.config.planning)
-        chunks: list[Chunk] = []
-        output_chars = 0
-        for item in planned:
-            strategy = self.chunkers.get(item.strategy)
-            batch = strategy.chunk(item.region, self.config.chunking, context)
-            output_chars += sum(len(chunk.content) for chunk in batch)
-            if len(chunks) + len(batch) > self.config.limits.max_chunks:
-                raise ResourceLimit("too many output chunks")
-            if output_chars > self.config.limits.max_output_chars:
-                raise ResourceLimit("output exceeds character limit")
-            chunks.extend(batch)
+        requested_mode = self.config.intelligence.mode
+        effective_mode = "rule"
+        fallback_reason: str | None = None
+        semantic: SemanticChunker | None = None
+        planning = self.config.planning
+        if requested_mode == "semantic":
+            try:
+                provider = self.embeddings
+                if provider is None:
+                    cfg = self.config.intelligence.embeddings
+                    if cfg.model_dir is None:
+                        raise BackendUnavailable("semantic model_dir is not configured")
+                    provider = ONNXEmbeddings(
+                        cfg.model_dir,
+                        profile=cfg.profile,
+                        batch_size=cfg.batch_size,
+                        max_input_tokens=cfg.max_input_tokens,
+                        cache_entries=cfg.cache_entries,
+                    )
+                semantic = SemanticChunker(provider, self.config.intelligence.semantic)
+                effective_mode = "semantic"
+            except (ChunkForgeError, OSError, ValueError) as exc:
+                if self.config.intelligence.fallback == "error":
+                    raise BackendUnavailable("required semantic backend unavailable") from exc
+                fallback_reason = "semantic backend unavailable"
+            if planning.default == "recursive" and semantic is not None:
+                planning = planning.model_copy(update={"default": "semantic"})
+        planned = plan_regions(
+            document, planning, frozenset({"embeddings"}) if semantic else frozenset()
+        )
+
+        def execute(use_semantic: bool) -> list[Chunk]:
+            chunks: list[Chunk] = []
+            output_chars = 0
+            for item in planned:
+                strategy: Chunker
+                if item.strategy == "semantic":
+                    if use_semantic and semantic is not None:
+                        strategy = semantic
+                    elif requested_mode == "rule":
+                        raise InvalidConfiguration("semantic strategy requires semantic mode")
+                    else:
+                        strategy = self.chunkers.get("recursive")
+                else:
+                    strategy = self.chunkers.get(item.strategy)
+                batch = strategy.chunk(item.region, self.config.chunking, context)
+                output_chars += sum(len(chunk.content) for chunk in batch)
+                if len(chunks) + len(batch) > self.config.limits.max_chunks:
+                    raise ResourceLimit("too many output chunks")
+                if output_chars > self.config.limits.max_output_chars:
+                    raise ResourceLimit("output exceeds character limit")
+                chunks.extend(batch)
+            return chunks
+
+        try:
+            chunks = execute(semantic is not None)
+        except (ChunkForgeError, RuntimeError, ValueError) as exc:
+            if (
+                semantic is None
+                or self.config.intelligence.fallback == "error"
+                or isinstance(exc, ResourceLimit)
+            ):
+                raise
+            chunks = execute(False)
+            effective_mode, fallback_reason = (
+                "rule",
+                "semantic inference failed; recomputed with rules",
+            )
         if self.config.chunking.hierarchy:
             chunks = attach_parents(document, chunks, self.config.chunking, context)
             if (
@@ -159,6 +233,7 @@ class Pipeline:
             tuple(chunks),
             self.config.chunking.max_tokens,
             self.config.chunking.parent_max_tokens,
+            context.tokenizer,
         )
         return Result(
             document=document,
@@ -166,6 +241,9 @@ class Pipeline:
             coverage=coverage,
             diagnostics=Diagnostics(
                 parser=parser.name,
+                requested_mode=requested_mode,
+                effective_mode=effective_mode,
+                fallback_reason=fallback_reason,
                 config_hash=self.config.effective_hash,
                 request_id=str(uuid4()),
                 warnings=document.diagnostics,

@@ -36,12 +36,12 @@ class TableChunker(RecursiveChunker):
         for a, b in zip(ordered, ordered[1:], strict=False):
             prefix = headers.get(a, "")
             warnings: tuple[str, ...] = ()
-            if len(prefix) >= plan.max_tokens:
+            if context.tokenizer.count(prefix) >= plan.max_tokens:
                 prefix = ""
                 warnings = (
                     "Header too large to repeat; original header retained in source chunks.",
                 )
-            available = plan.max_tokens - len(prefix)
+            available = plan.max_tokens - (context.tokenizer.count(prefix) if prefix else 0)
             adjusted = plan.model_copy(
                 update={
                     "max_tokens": available,
