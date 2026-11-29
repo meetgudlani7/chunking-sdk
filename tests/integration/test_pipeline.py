@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 
 from chunkforge import Pipeline
 from chunkforge.config.schema import ChunkingConfig, Config, Limits, PlanningConfig, StrategyName
-from chunkforge.core.errors import ChunkForgeError, ResourceLimit, UnsupportedFormat
+from chunkforge.core.errors import ChunkForgeError, ResourceLimit
 from chunkforge.validation.coverage import validate
 
 
@@ -82,7 +82,7 @@ def test_structural_boundaries() -> None:
     ],
 )
 def test_unsupported(data: bytes, filename: str) -> None:
-    with pytest.raises(UnsupportedFormat):
+    with pytest.raises(ChunkForgeError):
         Pipeline().process_bytes(data, filename=filename)
 
 

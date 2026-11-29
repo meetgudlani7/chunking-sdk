@@ -14,3 +14,11 @@ class InvalidConfiguration(ChunkForgeError):
 
 class ResourceLimit(ChunkForgeError):
     code = "resource_limit"
+
+
+class BackendUnavailable(ChunkForgeError):
+    code = "backend_unavailable"
+
+
+class DeadlineExceeded(ChunkForgeError):
+    code = "deadline_exceeded"

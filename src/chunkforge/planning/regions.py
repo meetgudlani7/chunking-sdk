@@ -15,7 +15,9 @@ class Region:
     @cached_property
     def source_elements(self) -> tuple[Element, ...]:
         return tuple(
-            e for e in self.document.elements if e.source and e.source[0].char_start is not None
+            e
+            for e in self.document.elements
+            if e.text and e.source and e.source[0].char_start is not None
         )
 
     @cached_property

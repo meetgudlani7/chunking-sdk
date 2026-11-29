@@ -1,5 +1,17 @@
 [
   {
+    "name": "annotated-doc",
+    "version": "0.0.7",
+    "license": "MIT",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "annotated_doc-0.0.7.dist-info/licenses/LICENSE",
+        "sha256": "fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf"
+      }
+    ]
+  },
+  {
     "name": "annotated-types",
     "version": "0.8.0",
     "license": "MIT",
@@ -10,6 +22,32 @@
       {
         "path": "annotated_types-0.8.0.dist-info/licenses/LICENSE",
         "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+      }
+    ]
+  },
+  {
+    "name": "anyio",
+    "version": "4.16.0",
+    "license": "MIT",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "anyio-4.16.0.dist-info/licenses/LICENSE",
+        "sha256": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0"
+      }
+    ]
+  },
+  {
+    "name": "beautifulsoup4",
+    "version": "4.15.0",
+    "license": "MIT License",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "beautifulsoup4-4.15.0.dist-info/licenses/LICENSE",
+        "sha256": "55b4d8d4b1e5bc86d10efac91b74c87bcb77526b0f5b9edaf8b9cd2adc7397b2"
       }
     ]
   },
@@ -64,6 +102,18 @@
     ]
   },
   {
+    "name": "cffi",
+    "version": "2.1.1",
+    "license": "MIT-0",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "cffi-2.1.1.dist-info/licenses/LICENSE",
+        "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+      }
+    ]
+  },
+  {
     "name": "charset-normalizer",
     "version": "3.5.3",
     "license": "MIT",
@@ -84,6 +134,38 @@
       {
         "path": "click-8.5.1.dist-info/licenses/LICENSE.txt",
         "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+      }
+    ]
+  },
+  {
+    "name": "coverage",
+    "version": "7.17.5",
+    "license": "Apache-2.0",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "coverage-7.17.5.dist-info/licenses/LICENSE.txt",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+      }
+    ]
+  },
+  {
+    "name": "cryptography",
+    "version": "50.0.2",
+    "license": "Apache-2.0 OR BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "cryptography-50.0.2.dist-info/licenses/LICENSE",
+        "sha256": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb"
+      },
+      {
+        "path": "cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
+        "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+      },
+      {
+        "path": "cryptography-50.0.2.dist-info/licenses/LICENSE.BSD",
+        "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
       }
     ]
   },
@@ -128,6 +210,27 @@
     ]
   },
   {
+    "name": "et_xmlfile",
+    "version": "2.0.0",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": []
+  },
+  {
+    "name": "fastapi",
+    "version": "0.165.0",
+    "license": "MIT",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "fastapi-0.165.0.dist-info/licenses/LICENSE",
+        "sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e"
+      }
+    ]
+  },
+  {
     "name": "filelock",
     "version": "4.3.2",
     "license": "MIT",
@@ -150,6 +253,48 @@
       {
         "path": "ghp_import-2.1.0.dist-info/LICENSE",
         "sha256": "0bc8ffb45f26edd1cd0de4f50425ae2cb46c58c6d8ac113984d4120be355afa9"
+      }
+    ]
+  },
+  {
+    "name": "h11",
+    "version": "0.16.0",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "h11-0.16.0.dist-info/licenses/LICENSE.txt",
+        "sha256": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361"
+      }
+    ]
+  },
+  {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "evidence": [
+      {
+        "path": "httpcore-1.0.9.dist-info/licenses/LICENSE.md",
+        "sha256": "fdcb59154c74cbaba16a11242f7740bea9f23d6feb5547917d8c5f94a80392a5"
+      }
+    ]
+  },
+  {
+    "name": "httpx",
+    "version": "0.29.0",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "evidence": [
+      {
+        "path": "httpx-0.29.0.dist-info/licenses/LICENSE.md",
+        "sha256": "4ec59d544f12b5f539a3a716fd321ac58ccd8030b465221f2c880200cdf28d8d"
       }
     ]
   },
@@ -240,6 +385,22 @@
       {
         "path": "license_expression/data/scancode-licensedb-index.json",
         "sha256": "d7594273825a68b2d5676d76d336c560210072f07a77edb193ad608694067596"
+      }
+    ]
+  },
+  {
+    "name": "lxml",
+    "version": "6.2.0",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "lxml-6.2.0.dist-info/licenses/LICENSE.txt",
+        "sha256": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855"
+      },
+      {
+        "path": "lxml-6.2.0.dist-info/licenses/LICENSES.txt",
+        "sha256": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
       }
     ]
   },
@@ -386,6 +547,27 @@
     ]
   },
   {
+    "name": "openpyxl",
+    "version": "3.1.5",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": []
+  },
+  {
+    "name": "opentelemetry-api",
+    "version": "1.45.2",
+    "license": "Apache-2.0",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "opentelemetry_api-1.45.2.dist-info/licenses/LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ]
+  },
+  {
     "name": "packageurl-python",
     "version": "0.17.6",
     "license": "MIT",
@@ -425,6 +607,44 @@
       {
         "path": "pathspec-1.1.1.dist-info/licenses/LICENSE",
         "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+      }
+    ]
+  },
+  {
+    "name": "pdfminer.six",
+    "version": "20260107",
+    "license": "MIT",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "pdfminer_six-20260107.dist-info/licenses/LICENSE",
+        "sha256": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2"
+      }
+    ]
+  },
+  {
+    "name": "pdfplumber",
+    "version": "0.11.11",
+    "license": null,
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "pdfplumber-0.11.11.dist-info/licenses/LICENSE.txt",
+        "sha256": "0d48994da4d1321e395b5e64a724ed4dec63fb96b88ac5b88fc014771e690821"
+      }
+    ]
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "license": "MIT-CMU",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "pillow-13.0.0.dist-info/licenses/LICENSE",
+        "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
       }
     ]
   },
@@ -681,6 +901,18 @@
     ]
   },
   {
+    "name": "pycparser",
+    "version": "3.12",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "pycparser-3.12.dist-info/licenses/LICENSE",
+        "sha256": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+      }
+    ]
+  },
+  {
     "name": "pydantic",
     "version": "2.14.4",
     "license": "MIT",
@@ -729,6 +961,25 @@
     ]
   },
   {
+    "name": "pypdf",
+    "version": "6.21.4",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "pypdf-6.21.4.dist-info/licenses/LICENSE",
+        "sha256": "a97ac230e5f33ef10a5367a850eb01f91f1a0b064e34742c7794d2294557f524"
+      }
+    ]
+  },
+  {
+    "name": "pypdfium2",
+    "version": "5.15.2",
+    "license": "BSD-3-Clause, Apache-2.0, dependency licenses",
+    "license_classifiers": [],
+    "evidence": []
+  },
+  {
     "name": "pyproject_hooks",
     "version": "1.3.3",
     "license": "MIT",
@@ -753,6 +1004,20 @@
     ]
   },
   {
+    "name": "pytest-cov",
+    "version": "7.1.0",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "pytest_cov-7.1.0.dist-info/licenses/LICENSE",
+        "sha256": "835586ae156766a24e3c103fbc55d9af6b1a16df57ca932c97482a2737fd83d5"
+      }
+    ]
+  },
+  {
     "name": "python-dateutil",
     "version": "4.0.0",
     "license": "BSD-3-Clause",
@@ -761,6 +1026,48 @@
       {
         "path": "python_dateutil-4.0.0.dist-info/licenses/LICENSE",
         "sha256": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e"
+      }
+    ]
+  },
+  {
+    "name": "python-docx",
+    "version": "1.2.0",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "python_docx-1.2.0.dist-info/licenses/LICENSE",
+        "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+      }
+    ]
+  },
+  {
+    "name": "python-multipart",
+    "version": "0.0.34",
+    "license": "Apache-2.0",
+    "license_classifiers": [
+      "License :: OSI Approved :: Apache Software License"
+    ],
+    "evidence": [
+      {
+        "path": "python_multipart-0.0.34.dist-info/licenses/LICENSE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ]
+  },
+  {
+    "name": "python-pptx",
+    "version": "1.0.2",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "python_pptx-1.0.2.dist-info/LICENSE",
+        "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
       }
     ]
   },
@@ -835,6 +1142,20 @@
     ]
   },
   {
+    "name": "shellingham",
+    "version": "1.5.4",
+    "license": "ISC License",
+    "license_classifiers": [
+      "License :: OSI Approved :: ISC License (ISCL)"
+    ],
+    "evidence": [
+      {
+        "path": "shellingham-1.5.4.dist-info/LICENSE",
+        "sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d"
+      }
+    ]
+  },
+  {
     "name": "sortedcontainers",
     "version": "2.4.0",
     "license": "Apache 2.0",
@@ -845,6 +1166,32 @@
       {
         "path": "sortedcontainers-2.4.0.dist-info/LICENSE",
         "sha256": "1db7cae7fce6452e2e608e401a0f953e0133e4c2d75db69fb8ae851d2086f5b6"
+      }
+    ]
+  },
+  {
+    "name": "soupsieve",
+    "version": "4.1.3",
+    "license": "MIT",
+    "license_classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "evidence": [
+      {
+        "path": "soupsieve-4.1.3.dist-info/licenses/LICENSE.md",
+        "sha256": "76a0acdb98c3a63681e20b6f096699ef8cad5fb35d56eef8387e0fa71d797a9a"
+      }
+    ]
+  },
+  {
+    "name": "starlette",
+    "version": "1.10.0",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "starlette-1.10.0.dist-info/licenses/LICENSE.md",
+        "sha256": "dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf"
       }
     ]
   },
@@ -871,6 +1218,34 @@
       {
         "path": "tomli_w-1.2.0.dist-info/LICENSE",
         "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe"
+      }
+    ]
+  },
+  {
+    "name": "typer",
+    "version": "0.29.3",
+    "license": "MIT",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "typer-0.29.3.dist-info/licenses/LICENSE",
+        "sha256": "58992cebcf8dfb6e40c4e2112ed12126c243666dca3912a3d78b7ecac4859d49"
+      },
+      {
+        "path": "typer/_click/LICENSE.txt",
+        "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+      }
+    ]
+  },
+  {
+    "name": "types-defusedxml",
+    "version": "0.7.0.20260504",
+    "license": "Apache-2.0",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "types_defusedxml-0.7.0.20260504.dist-info/licenses/LICENSE",
+        "sha256": "295f8538c94ae5c3043301cf7cff1c852dab6a786a8ddee471e061b40d5ecabe"
       }
     ]
   },
@@ -939,6 +1314,18 @@
     ]
   },
   {
+    "name": "uvicorn",
+    "version": "0.55.0",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "uvicorn-0.55.0.dist-info/licenses/LICENSE.md",
+        "sha256": "efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371"
+      }
+    ]
+  },
+  {
     "name": "watchdog",
     "version": "7.1.1",
     "license": "Apache-2.0",
@@ -951,6 +1338,18 @@
       {
         "path": "watchdog-7.1.1.dist-info/licenses/LICENSE",
         "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ]
+  },
+  {
+    "name": "xlsxwriter",
+    "version": "3.3.4",
+    "license": "BSD-2-Clause",
+    "license_classifiers": [],
+    "evidence": [
+      {
+        "path": "xlsxwriter-3.3.4.dist-info/licenses/LICENSE.txt",
+        "sha256": "79cd3a88b65ecd9996f4bbfb7f3adf0a75df366aa1d3bbb7fe150b9e43d5b4c7"
       }
     ]
   }

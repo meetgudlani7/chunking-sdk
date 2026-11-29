@@ -22,3 +22,4 @@ class Context:
     tokenizer: Tokenizer
     max_chunks: int = 100000
     max_output_chars: int = 40 * 1024 * 1024
+    max_pages: int = 200

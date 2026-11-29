@@ -5,12 +5,23 @@ from pydantic import Field, field_validator, model_validator
 
 from chunkforge.core.source import Model
 
-StrategyName = Literal["fixed", "recursive", "structural"]
+StrategyName = Literal["fixed", "recursive", "structural", "table", "record"]
 
 
 class ParserConfig(Model):
     text: Literal["native_text"] = "native_text"
     markdown: Literal["native_markdown"] = "native_markdown"
+    html: Literal["native_html"] = "native_html"
+    csv: Literal["native_csv"] = "native_csv"
+    tsv: Literal["native_csv"] = "native_csv"
+    json_parser: Literal["native_json"] = Field(default="native_json", alias="json")
+    jsonl: Literal["native_json"] = "native_json"
+    xml: Literal["native_xml"] = "native_xml"
+    docx: Literal["native_docx"] = "native_docx"
+    xlsx: Literal["native_xlsx"] = "native_xlsx"
+    pptx: Literal["native_pptx"] = "native_pptx"
+    pdf: Literal["pypdf", "pdfplumber"] = "pypdf"
+    on_partial: Literal["warn", "error"] = "warn"
 
 
 class ChunkingConfig(Model):
@@ -34,6 +45,7 @@ class PlanningConfig(Model):
 
 
 class Limits(Model):
+    max_pages: int = Field(default=200, ge=1, le=200)
     max_input_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
     max_elements: int = Field(default=100000, ge=1, le=100000)
     max_chunks: int = Field(default=100000, ge=1, le=100000)
