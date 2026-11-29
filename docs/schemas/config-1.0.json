@@ -1,0 +1,175 @@
+{
+  "$defs": {
+    "ChunkingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "tokenizer": {
+          "const": "unicode_codepoint_v1",
+          "default": "unicode_codepoint_v1",
+          "title": "Tokenizer",
+          "type": "string"
+        },
+        "max_tokens": {
+          "default": 512,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "target_tokens": {
+          "default": 384,
+          "minimum": 1,
+          "title": "Target Tokens",
+          "type": "integer"
+        },
+        "min_tokens": {
+          "default": 80,
+          "minimum": 0,
+          "title": "Min Tokens",
+          "type": "integer"
+        },
+        "overlap_tokens": {
+          "default": 48,
+          "minimum": 0,
+          "title": "Overlap Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "ChunkingConfig",
+      "type": "object"
+    },
+    "IntelligenceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "rule",
+          "default": "rule",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "IntelligenceConfig",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_input_bytes": {
+          "default": 20971520,
+          "maximum": 20971520,
+          "minimum": 1,
+          "title": "Max Input Bytes",
+          "type": "integer"
+        },
+        "max_elements": {
+          "default": 100000,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Max Elements",
+          "type": "integer"
+        },
+        "max_chunks": {
+          "default": 100000,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Max Chunks",
+          "type": "integer"
+        },
+        "max_output_chars": {
+          "default": 41943040,
+          "maximum": 41943040,
+          "minimum": 1,
+          "title": "Max Output Chars",
+          "type": "integer"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "ParserConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "const": "native_text",
+          "default": "native_text",
+          "title": "Text",
+          "type": "string"
+        },
+        "markdown": {
+          "const": "native_markdown",
+          "default": "native_markdown",
+          "title": "Markdown",
+          "type": "string"
+        }
+      },
+      "title": "ParserConfig",
+      "type": "object"
+    },
+    "PlanningConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "enum": [
+            "fixed",
+            "recursive",
+            "structural"
+          ],
+          "type": "string",
+          "default": "recursive",
+          "title": "Default"
+        }
+      },
+      "title": "PlanningConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "parser": {
+      "$ref": "#/$defs/ParserConfig",
+      "default": {
+        "text": "native_text",
+        "markdown": "native_markdown"
+      }
+    },
+    "intelligence": {
+      "$ref": "#/$defs/IntelligenceConfig",
+      "default": {
+        "mode": "rule"
+      }
+    },
+    "planning": {
+      "$ref": "#/$defs/PlanningConfig",
+      "default": {
+        "default": "recursive"
+      }
+    },
+    "chunking": {
+      "$ref": "#/$defs/ChunkingConfig",
+      "default": {
+        "tokenizer": "unicode_codepoint_v1",
+        "max_tokens": 512,
+        "target_tokens": 384,
+        "min_tokens": 80,
+        "overlap_tokens": 48
+      }
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits",
+      "default": {
+        "max_input_bytes": 20971520,
+        "max_elements": 100000,
+        "max_chunks": 100000,
+        "max_output_chars": 41943040
+      }
+    }
+  },
+  "title": "Config",
+  "type": "object"
+}

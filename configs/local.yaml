@@ -1,0 +1,14 @@
+version: 1
+parser:
+  text: native_text
+  markdown: native_markdown
+intelligence:
+  mode: rule
+planning:
+  default: recursive
+chunking:
+  tokenizer: unicode_codepoint_v1
+  max_tokens: 512
+  target_tokens: 384
+  min_tokens: 80
+  overlap_tokens: 48

@@ -1,0 +1,9 @@
+ChunkForge
+Copyright 2026 ChunkForge contributors
+Licensed under Apache License 2.0.
+
+Runtime dependencies are separately distributed and retain their own licenses.
+License evidence from the installed locked distributions is in docs/licenses/;
+see docs/dependencies.md and docs/dependency-inventory.json.
+No model weights or third-party document datasets are bundled.
+Synthetic test fixtures were authored for this project under Apache-2.0.

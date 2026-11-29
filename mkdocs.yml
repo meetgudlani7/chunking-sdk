@@ -1,0 +1,8 @@
+site_name: ChunkForge
+nav:
+  - Architecture: architecture/design.md
+  - Support: formats/support.md
+  - Configuration: config/reference.md
+  - Dependencies: dependencies.md
+  - Decisions: adr/0001-local-slice.md
+  - Phase report: phase-0-1-report.md
