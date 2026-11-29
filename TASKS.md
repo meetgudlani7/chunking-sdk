@@ -35,7 +35,7 @@ Authoritative specification: CHUNKFORGE_MASTER_PLAN.md (read in full).
 
 ## Full-project continuation (authorized 2026-11-29)
 - [x] Phase 2: structured/office/PDF formats, table chunking, API/CLI, Docker, contract tests.
-- [ ] Phase 3: domain evidence, ordered regional rules, clause/code and hierarchy.
+- [x] Phase 3: domain evidence, ordered regional rules, clause/code and hierarchy.
 - [ ] Phase 4: local embedding interfaces, offline semantic splitting, cache and benchmarks.
 - [ ] Phase 5: opt-in advanced providers, bounded budgets/fallback, extended formats and OCR.
 - [ ] Phase 6: process isolation, deployment recipes, SBOM/audits, fuzz/load tests, release report.
@@ -54,3 +54,10 @@ PR creation blocked by expired GitHub CLI authentication; Git pushes work.
 Partition all text-owning elements into ordered regions using structural boundaries;
 add deterministic domain evidence, allowlisted first-match rules, clause/code splitting,
 and optional bounded parent chunks. Verify mixed finance/legal/code/table documents.
+
+Phase 3 verification: 94 passing tests, strict mypy (54 source files), Ruff passed.
+### Phase 4 plan
+Add local-only embedding provider protocol and ONNX adapter, bounded sentence inputs,
+revision/content cache, robust adjacent-cosine semantic splitting and explicit fallback.
+Use deterministic fake vectors for algorithm tests; separately verify a local model if
+weights and runtime can be installed. Add reproducible synthetic comparative benchmarks.

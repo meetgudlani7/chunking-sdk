@@ -12,20 +12,31 @@ class Coverage(Model):
     ratio: float
 
 
-def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> Coverage:
+def validate(
+    document: Document,
+    chunks: tuple[Chunk, ...],
+    max_tokens: int,
+    parent_max_tokens: int | None = None,
+) -> Coverage:
     ids: set[str] = set()
     by_id = {e.id: e for e in document.elements}
     ranges: list[tuple[int, int]] = []
     previous = -1
+    by_chunk = {c.id: c for c in chunks}
     for chunk in chunks:
         if chunk.id in ids or chunk.document_id != document.id:
             raise ChunkForgeError("invalid chunk identity")
         ids.add(chunk.id)
-        if chunk.kind != "leaf":
-            raise ChunkForgeError("unsupported chunk role")
+        if chunk.parent_id is not None:
+            parent = by_chunk.get(chunk.parent_id)
+            if parent is None or parent.kind != "parent" or parent.parent_id is not None:
+                raise ChunkForgeError("invalid parent chunk reference")
+        if chunk.kind == "parent" and chunk.parent_id is not None:
+            raise ChunkForgeError("parent chunk cannot have a parent")
         if not chunk.content or len(chunk.content) != chunk.token_count:
             raise ChunkForgeError("empty chunk or incorrect token count")
-        if chunk.tokenizer_id != "unicode_codepoint_v1" or chunk.token_count > max_tokens:
+        limit = (parent_max_tokens or max_tokens) if chunk.kind == "parent" else max_tokens
+        if chunk.tokenizer_id != "unicode_codepoint_v1" or chunk.token_count > limit:
             raise ChunkForgeError("tokenizer or size violation")
         if not chunk.source:
             raise ChunkForgeError("expected one contiguous source span")
@@ -48,9 +59,10 @@ def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> 
                 or not (a <= native.char_start <= native.char_end <= b)
             ):
                 raise ChunkForgeError("native source lies outside chunk")
-        if a < previous or source_content != document.original_text[a:b]:
+        if (chunk.kind == "leaf" and a < previous) or source_content != document.original_text[a:b]:
             raise ChunkForgeError("incorrect source content or order")
-        previous = a
+        if chunk.kind == "leaf":
+            previous = a
         rebuilt = ""
         cursor = a
         for span in chunk.element_spans:
@@ -64,7 +76,8 @@ def validate(document: Document, chunks: tuple[Chunk, ...], max_tokens: int) -> 
             cursor = base + span.end
         if rebuilt != source_content or cursor != b:
             raise ChunkForgeError("element provenance does not reconstruct chunk")
-        ranges.append((a, b))
+        if chunk.kind == "leaf":
+            ranges.append((a, b))
     covered = 0
     right = 0
     for a, b in ranges:

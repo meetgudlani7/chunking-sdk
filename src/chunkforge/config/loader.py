@@ -36,7 +36,15 @@ def loads_yaml(text: str) -> Config:
             elif isinstance(event, CollectionEndEvent):
                 depth -= 1
         data = yaml.load(text, Loader=UniqueLoader)
-        return Config.model_validate({} if data is None else data, strict=True)
+
+        def tuples(value: Any) -> Any:
+            if isinstance(value, list):
+                return tuple(tuples(item) for item in value)
+            if isinstance(value, dict):
+                return {key: tuples(item) for key, item in value.items()}
+            return value
+
+        return Config.model_validate(tuples({} if data is None else data), strict=True)
     except (yaml.YAMLError, ValidationError, TypeError) as exc:
         raise InvalidConfiguration("invalid YAML configuration") from exc
 

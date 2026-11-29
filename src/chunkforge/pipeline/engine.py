@@ -12,6 +12,7 @@ from chunkforge.core.context import Context, UnicodeTokenizer
 from chunkforge.core.document import Document
 from chunkforge.core.errors import ChunkForgeError, ResourceLimit, UnsupportedFormat
 from chunkforge.core.source import Model, Source
+from chunkforge.domains.local import LocalDomainAnalyzer
 from chunkforge.parsers.adapters.pdf import PDFPlumberParser, PyPDFParser
 from chunkforge.parsers.detect import detect
 from chunkforge.parsers.native.csv import CSVParser
@@ -24,8 +25,11 @@ from chunkforge.parsers.native.text import TextParser
 from chunkforge.parsers.native.xlsx import XLSXParser
 from chunkforge.parsers.native.xml import XMLParser
 from chunkforge.parsers.registry import ParserRegistry
-from chunkforge.planning.regions import regions
+from chunkforge.planning.planner import plan_regions
+from chunkforge.strategies.clause import ClauseChunker
+from chunkforge.strategies.code import CodeChunker
 from chunkforge.strategies.fixed import FixedChunker
+from chunkforge.strategies.hierarchy import attach_parents
 from chunkforge.strategies.recursive import RecursiveChunker
 from chunkforge.strategies.registry import ChunkerRegistry
 from chunkforge.strategies.structural import StructuralChunker
@@ -85,6 +89,8 @@ class Pipeline:
                 StructuralChunker(),
                 TableChunker(),
                 RecordChunker(),
+                ClauseChunker(),
+                CodeChunker(),
             ]
         )
 
@@ -127,19 +133,33 @@ class Pipeline:
         ):
             raise ResourceLimit("source cannot fit within output chunk limit")
         parsed = perf_counter()
-        strategy = self.chunkers.get(self.config.planning.default)
+        document = LocalDomainAnalyzer().enrich(document, context)
+        planned = plan_regions(document, self.config.planning)
         chunks: list[Chunk] = []
         output_chars = 0
-        for region in regions(document, strategy.name == "structural"):
-            batch = strategy.chunk(region, self.config.chunking, context)
+        for item in planned:
+            strategy = self.chunkers.get(item.strategy)
+            batch = strategy.chunk(item.region, self.config.chunking, context)
             output_chars += sum(len(chunk.content) for chunk in batch)
             if len(chunks) + len(batch) > self.config.limits.max_chunks:
                 raise ResourceLimit("too many output chunks")
             if output_chars > self.config.limits.max_output_chars:
                 raise ResourceLimit("output exceeds character limit")
             chunks.extend(batch)
+        if self.config.chunking.hierarchy:
+            chunks = attach_parents(document, chunks, self.config.chunking, context)
+            if (
+                len(chunks) > self.config.limits.max_chunks
+                or sum(len(c.content) for c in chunks) > self.config.limits.max_output_chars
+            ):
+                raise ResourceLimit("hierarchy output limit")
         chunked = perf_counter()
-        coverage = validate(document, tuple(chunks), self.config.chunking.max_tokens)
+        coverage = validate(
+            document,
+            tuple(chunks),
+            self.config.chunking.max_tokens,
+            self.config.chunking.parent_max_tokens,
+        )
         return Result(
             document=document,
             chunks=tuple(chunks),

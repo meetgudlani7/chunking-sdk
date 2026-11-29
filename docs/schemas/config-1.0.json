@@ -3,6 +3,18 @@
     "ChunkingConfig": {
       "additionalProperties": false,
       "properties": {
+        "hierarchy": {
+          "default": false,
+          "title": "Hierarchy",
+          "type": "boolean"
+        },
+        "parent_max_tokens": {
+          "default": 2048,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Parent Max Tokens",
+          "type": "integer"
+        },
         "tokenizer": {
           "const": "unicode_codepoint_v1",
           "default": "unicode_codepoint_v1",
@@ -187,13 +199,67 @@
     "PlanningConfig": {
       "additionalProperties": false,
       "properties": {
+        "override": {
+          "anyOf": [
+            {
+              "enum": [
+                "fixed",
+                "recursive",
+                "structural",
+                "table",
+                "record",
+                "clause",
+                "code"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Override"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "research",
+                "legal",
+                "finance",
+                "technical",
+                "insurance",
+                "invoice",
+                "resume",
+                "general"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "rules": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "maxItems": 100,
+          "title": "Rules",
+          "type": "array"
+        },
         "default": {
           "enum": [
             "fixed",
             "recursive",
             "structural",
             "table",
-            "record"
+            "record",
+            "clause",
+            "code"
           ],
           "type": "string",
           "default": "recursive",
@@ -201,6 +267,115 @@
         }
       },
       "title": "PlanningConfig",
+      "type": "object"
+    },
+    "Predicate": {
+      "additionalProperties": false,
+      "properties": {
+        "element_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "table",
+                "code",
+                "heading",
+                "paragraph",
+                "list",
+                "quote",
+                "cell"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Element Type"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "research",
+                "legal",
+                "finance",
+                "technical",
+                "insurance",
+                "invoice",
+                "resume",
+                "general"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain"
+        },
+        "has_headings": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Has Headings"
+        },
+        "capability": {
+          "anyOf": [
+            {
+              "const": "embeddings",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capability"
+        },
+        "min_confidence": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        }
+      },
+      "title": "Predicate",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "use": {
+          "enum": [
+            "fixed",
+            "recursive",
+            "structural",
+            "table",
+            "record",
+            "clause",
+            "code"
+          ],
+          "title": "Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "when",
+        "use"
+      ],
+      "title": "Rule",
       "type": "object"
     }
   },
@@ -239,12 +414,17 @@
     "planning": {
       "$ref": "#/$defs/PlanningConfig",
       "default": {
+        "override": null,
+        "domain": null,
+        "rules": [],
         "default": "recursive"
       }
     },
     "chunking": {
       "$ref": "#/$defs/ChunkingConfig",
       "default": {
+        "hierarchy": false,
+        "parent_max_tokens": 2048,
         "tokenizer": "unicode_codepoint_v1",
         "max_tokens": 512,
         "target_tokens": 384,
