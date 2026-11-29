@@ -5,7 +5,7 @@ from pydantic import Field, field_validator, model_validator
 
 from chunkforge.core.source import Model
 
-StrategyName = Literal["fixed", "recursive", "structural", "table", "record"]
+StrategyName = Literal["fixed", "recursive", "structural", "table", "record", "clause", "code"]
 
 
 class ParserConfig(Model):
@@ -25,6 +25,8 @@ class ParserConfig(Model):
 
 
 class ChunkingConfig(Model):
+    hierarchy: bool = False
+    parent_max_tokens: int = Field(default=2048, ge=1, le=100000)
     tokenizer: Literal["unicode_codepoint_v1"] = "unicode_codepoint_v1"
     max_tokens: int = Field(default=512, ge=1, le=100000)
     target_tokens: int = Field(default=384, ge=1)
@@ -40,7 +42,35 @@ class ChunkingConfig(Model):
         return self
 
 
+class Predicate(Model):
+    element_type: (
+        Literal["table", "code", "heading", "paragraph", "list", "quote", "cell"] | None
+    ) = None
+    domain: (
+        Literal[
+            "research", "legal", "finance", "technical", "insurance", "invoice", "resume", "general"
+        ]
+        | None
+    ) = None
+    has_headings: bool | None = None
+    capability: Literal["embeddings"] | None = None
+    min_confidence: float = Field(default=0, ge=0, le=1)
+
+
+class Rule(Model):
+    when: Predicate
+    use: StrategyName
+
+
 class PlanningConfig(Model):
+    override: StrategyName | None = None
+    domain: (
+        Literal[
+            "research", "legal", "finance", "technical", "insurance", "invoice", "resume", "general"
+        ]
+        | None
+    ) = None
+    rules: tuple[Rule, ...] = Field(default=(), max_length=100)
     default: StrategyName = "recursive"
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+- Add deterministic domain evidence and abstention, ordered region rules and explicit overrides.
+- Add clause continuations, Python AST/code fallback and bounded parent chunks.
+- Mixed-region gate and full suite: 94 tests passed.
+
 ## 0.2.0 — unreleased
 
 - Add structured-text, Office and digital PDF adapters with native locators.

@@ -1,0 +1,20 @@
+version: 1
+planning:
+  default: recursive
+  rules:
+    - when: {element_type: table}
+      use: table
+    - when: {element_type: code}
+      use: code
+    - when: {domain: legal}
+      use: clause
+    - when: {has_headings: true}
+      use: structural
+chunking:
+  tokenizer: unicode_codepoint_v1
+  max_tokens: 512
+  target_tokens: 384
+  min_tokens: 80
+  overlap_tokens: 48
+  hierarchy: true
+  parent_max_tokens: 2048
