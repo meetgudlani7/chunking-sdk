@@ -54,6 +54,13 @@
     "Limits": {
       "additionalProperties": false,
       "properties": {
+        "max_pages": {
+          "default": 200,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Pages",
+          "type": "integer"
+        },
         "max_input_bytes": {
           "default": 20971520,
           "maximum": 20971520,
@@ -100,6 +107,78 @@
           "default": "native_markdown",
           "title": "Markdown",
           "type": "string"
+        },
+        "html": {
+          "const": "native_html",
+          "default": "native_html",
+          "title": "Html",
+          "type": "string"
+        },
+        "csv": {
+          "const": "native_csv",
+          "default": "native_csv",
+          "title": "Csv",
+          "type": "string"
+        },
+        "tsv": {
+          "const": "native_csv",
+          "default": "native_csv",
+          "title": "Tsv",
+          "type": "string"
+        },
+        "json": {
+          "const": "native_json",
+          "default": "native_json",
+          "title": "Json",
+          "type": "string"
+        },
+        "jsonl": {
+          "const": "native_json",
+          "default": "native_json",
+          "title": "Jsonl",
+          "type": "string"
+        },
+        "xml": {
+          "const": "native_xml",
+          "default": "native_xml",
+          "title": "Xml",
+          "type": "string"
+        },
+        "docx": {
+          "const": "native_docx",
+          "default": "native_docx",
+          "title": "Docx",
+          "type": "string"
+        },
+        "xlsx": {
+          "const": "native_xlsx",
+          "default": "native_xlsx",
+          "title": "Xlsx",
+          "type": "string"
+        },
+        "pptx": {
+          "const": "native_pptx",
+          "default": "native_pptx",
+          "title": "Pptx",
+          "type": "string"
+        },
+        "pdf": {
+          "default": "pypdf",
+          "enum": [
+            "pypdf",
+            "pdfplumber"
+          ],
+          "title": "Pdf",
+          "type": "string"
+        },
+        "on_partial": {
+          "default": "warn",
+          "enum": [
+            "warn",
+            "error"
+          ],
+          "title": "On Partial",
+          "type": "string"
         }
       },
       "title": "ParserConfig",
@@ -112,7 +191,9 @@
           "enum": [
             "fixed",
             "recursive",
-            "structural"
+            "structural",
+            "table",
+            "record"
           ],
           "type": "string",
           "default": "recursive",
@@ -135,7 +216,18 @@
       "$ref": "#/$defs/ParserConfig",
       "default": {
         "text": "native_text",
-        "markdown": "native_markdown"
+        "markdown": "native_markdown",
+        "html": "native_html",
+        "csv": "native_csv",
+        "tsv": "native_csv",
+        "json": "native_json",
+        "jsonl": "native_json",
+        "xml": "native_xml",
+        "docx": "native_docx",
+        "xlsx": "native_xlsx",
+        "pptx": "native_pptx",
+        "pdf": "pypdf",
+        "on_partial": "warn"
       }
     },
     "intelligence": {
@@ -163,6 +255,7 @@
     "limits": {
       "$ref": "#/$defs/Limits",
       "default": {
+        "max_pages": 200,
         "max_input_bytes": 20971520,
         "max_elements": 100000,
         "max_chunks": 100000,

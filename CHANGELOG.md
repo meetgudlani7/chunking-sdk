@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+- Add structured-text, Office and digital PDF adapters with native locators.
+- Add row-oriented table chunks with explicit repeated-header context.
+- Add optional FastAPI, CLI, archive checks and Docker recipe.
+- Validate 88 tests; see Phase 2 report for fidelity limits.
+
 ## 0.1.0 — 2026-11-29 (unreleased)
 
 - Bootstrap isolated Git repository, src package, uv lock, Apache-2.0 license,

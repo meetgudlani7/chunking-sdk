@@ -32,3 +32,25 @@ Authoritative specification: CHUNKFORGE_MASTER_PLAN.md (read in full).
 - Hosted CI is configured but has not run here.
 - Decisions and remaining limitations: [phase report](docs/phase-0-1-report.md).
 - Phase 2 has not started.
+
+## Full-project continuation (authorized 2026-11-29)
+- [x] Phase 2: structured/office/PDF formats, table chunking, API/CLI, Docker, contract tests.
+- [ ] Phase 3: domain evidence, ordered regional rules, clause/code and hierarchy.
+- [ ] Phase 4: local embedding interfaces, offline semantic splitting, cache and benchmarks.
+- [ ] Phase 5: opt-in advanced providers, bounded budgets/fallback, extended formats and OCR.
+- [ ] Phase 6: process isolation, deployment recipes, SBOM/audits, fuzz/load tests, release report.
+- [ ] Push incremental verified commits to the user-provided GitHub repository.
+
+### Phase 2 plan
+Inspect existing interfaces; extend source locations to retain container-native locators
+alongside extracted-text offsets. Add safe format detection/archive limits, native adapters,
+PDF routing, table row boundaries, API/CLI using the same engine, and synthetic fixtures.
+Test format fidelity, coverage, malformed inputs, request policy and optional dependency errors.
+
+Phase 2 verification: 88 tests passed; Ruff and strict mypy passed. See docs/phase-2-report.md.
+PR creation blocked by expired GitHub CLI authentication; Git pushes work.
+
+### Phase 3 plan
+Partition all text-owning elements into ordered regions using structural boundaries;
+add deterministic domain evidence, allowlisted first-match rules, clause/code splitting,
+and optional bounded parent chunks. Verify mixed finance/legal/code/table documents.
