@@ -1,5 +1,116 @@
 {
   "$defs": {
+    "AdvancedConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "default": "groq",
+          "enum": [
+            "groq",
+            "gemini",
+            "openrouter",
+            "llamacpp"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "default": "openai/gpt-oss-20b",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "api_key_env": {
+          "default": "GROQ_API_KEY",
+          "enum": [
+            "GROQ_API_KEY",
+            "GEMINI_API_KEY",
+            "OPENROUTER_API_KEY"
+          ],
+          "title": "Api Key Env",
+          "type": "string"
+        },
+        "allow_remote": {
+          "default": false,
+          "title": "Allow Remote",
+          "type": "boolean"
+        },
+        "server_approved": {
+          "default": false,
+          "title": "Server Approved",
+          "type": "boolean"
+        },
+        "free_tier_confirmed": {
+          "default": false,
+          "title": "Free Tier Confirmed",
+          "type": "boolean"
+        },
+        "paid_fallback": {
+          "const": false,
+          "default": false,
+          "title": "Paid Fallback",
+          "type": "boolean"
+        },
+        "local_url": {
+          "const": "http://127.0.0.1:8080/v1/chat/completions",
+          "default": "http://127.0.0.1:8080/v1/chat/completions",
+          "title": "Local Url",
+          "type": "string"
+        },
+        "max_calls_per_document": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Max Calls Per Document",
+          "type": "integer"
+        },
+        "max_total_tokens_per_document": {
+          "default": 3000,
+          "maximum": 3000,
+          "minimum": 0,
+          "title": "Max Total Tokens Per Document",
+          "type": "integer"
+        },
+        "max_completion_tokens": {
+          "default": 256,
+          "maximum": 512,
+          "minimum": 32,
+          "title": "Max Completion Tokens",
+          "type": "integer"
+        },
+        "account_max_calls": {
+          "default": 1000,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Account Max Calls",
+          "type": "integer"
+        },
+        "account_max_tokens": {
+          "default": 200000,
+          "maximum": 200000,
+          "minimum": 0,
+          "title": "Account Max Tokens",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": 10,
+          "maximum": 30,
+          "minimum": 0.1,
+          "title": "Timeout Seconds",
+          "type": "number"
+        },
+        "minimum_confidence": {
+          "default": 0.7,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Minimum Confidence",
+          "type": "number"
+        }
+      },
+      "title": "AdvancedConfig",
+      "type": "object"
+    },
     "ChunkingConfig": {
       "additionalProperties": false,
       "properties": {
@@ -127,10 +238,31 @@
           "default": "rule",
           "enum": [
             "rule",
-            "semantic"
+            "semantic",
+            "advanced"
           ],
           "title": "Mode",
           "type": "string"
+        },
+        "advanced": {
+          "$ref": "#/$defs/AdvancedConfig",
+          "default": {
+            "provider": "groq",
+            "model": "openai/gpt-oss-20b",
+            "api_key_env": "GROQ_API_KEY",
+            "allow_remote": false,
+            "server_approved": false,
+            "free_tier_confirmed": false,
+            "paid_fallback": false,
+            "local_url": "http://127.0.0.1:8080/v1/chat/completions",
+            "max_calls_per_document": 1,
+            "max_total_tokens_per_document": 3000,
+            "max_completion_tokens": 256,
+            "account_max_calls": 1000,
+            "account_max_tokens": 200000,
+            "timeout_seconds": 10.0,
+            "minimum_confidence": 0.7
+          }
         },
         "embeddings": {
           "$ref": "#/$defs/EmbeddingsConfig",
@@ -210,6 +342,16 @@
     "ParserConfig": {
       "additionalProperties": false,
       "properties": {
+        "enable_ocr": {
+          "default": false,
+          "title": "Enable Ocr",
+          "type": "boolean"
+        },
+        "enable_local_services": {
+          "default": false,
+          "title": "Enable Local Services",
+          "type": "boolean"
+        },
         "text": {
           "const": "native_text",
           "default": "native_text",
@@ -280,9 +422,71 @@
           "default": "pypdf",
           "enum": [
             "pypdf",
-            "pdfplumber"
+            "pdfplumber",
+            "tesseract_pdf",
+            "grobid"
           ],
           "title": "Pdf",
+          "type": "string"
+        },
+        "code": {
+          "const": "native_code",
+          "default": "native_code",
+          "title": "Code",
+          "type": "string"
+        },
+        "notebook": {
+          "const": "native_notebook",
+          "default": "native_notebook",
+          "title": "Notebook",
+          "type": "string"
+        },
+        "email": {
+          "const": "native_email",
+          "default": "native_email",
+          "title": "Email",
+          "type": "string"
+        },
+        "epub": {
+          "const": "native_epub",
+          "default": "native_epub",
+          "title": "Epub",
+          "type": "string"
+        },
+        "odt": {
+          "const": "native_odf",
+          "default": "native_odf",
+          "title": "Odt",
+          "type": "string"
+        },
+        "ods": {
+          "const": "native_odf",
+          "default": "native_odf",
+          "title": "Ods",
+          "type": "string"
+        },
+        "odp": {
+          "const": "native_odf",
+          "default": "native_odf",
+          "title": "Odp",
+          "type": "string"
+        },
+        "rtf": {
+          "const": "native_rtf",
+          "default": "native_rtf",
+          "title": "Rtf",
+          "type": "string"
+        },
+        "latex": {
+          "const": "native_latex",
+          "default": "native_latex",
+          "title": "Latex",
+          "type": "string"
+        },
+        "image": {
+          "const": "tesseract",
+          "default": "tesseract",
+          "title": "Image",
           "type": "string"
         },
         "on_partial": {
@@ -530,6 +734,8 @@
     "parser": {
       "$ref": "#/$defs/ParserConfig",
       "default": {
+        "enable_ocr": false,
+        "enable_local_services": false,
         "text": "native_text",
         "markdown": "native_markdown",
         "html": "native_html",
@@ -542,6 +748,16 @@
         "xlsx": "native_xlsx",
         "pptx": "native_pptx",
         "pdf": "pypdf",
+        "code": "native_code",
+        "notebook": "native_notebook",
+        "email": "native_email",
+        "epub": "native_epub",
+        "odt": "native_odf",
+        "ods": "native_odf",
+        "odp": "native_odf",
+        "rtf": "native_rtf",
+        "latex": "native_latex",
+        "image": "tesseract",
         "on_partial": "warn"
       }
     },
@@ -549,6 +765,23 @@
       "$ref": "#/$defs/IntelligenceConfig",
       "default": {
         "mode": "rule",
+        "advanced": {
+          "account_max_calls": 1000,
+          "account_max_tokens": 200000,
+          "allow_remote": false,
+          "api_key_env": "GROQ_API_KEY",
+          "free_tier_confirmed": false,
+          "local_url": "http://127.0.0.1:8080/v1/chat/completions",
+          "max_calls_per_document": 1,
+          "max_completion_tokens": 256,
+          "max_total_tokens_per_document": 3000,
+          "minimum_confidence": 0.7,
+          "model": "openai/gpt-oss-20b",
+          "paid_fallback": false,
+          "provider": "groq",
+          "server_approved": false,
+          "timeout_seconds": 10.0
+        },
         "embeddings": {
           "batch_size": 16,
           "cache_entries": 2048,

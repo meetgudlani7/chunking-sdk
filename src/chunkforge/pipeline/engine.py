@@ -19,16 +19,26 @@ from chunkforge.core.errors import (
 )
 from chunkforge.core.source import Model, Source
 from chunkforge.core.tokenizers import LocalTokenizer
-from chunkforge.domains.local import LocalDomainAnalyzer
+from chunkforge.domains.local import LocalDomainAnalyzer, classify
+from chunkforge.intelligence.advanced import AdvancedAdvisor, Transport, http_transport
 from chunkforge.intelligence.base import EmbeddingProvider
+from chunkforge.intelligence.budget import BudgetLedger
 from chunkforge.intelligence.embeddings import ONNXEmbeddings
+from chunkforge.parsers.adapters.grobid import GROBIDParser
 from chunkforge.parsers.adapters.pdf import PDFPlumberParser, PyPDFParser
+from chunkforge.parsers.adapters.tesseract import PDFOCRParser, TesseractParser
+from chunkforge.parsers.adapters.text_formats import LaTeXParser, RTFParser
 from chunkforge.parsers.detect import detect
+from chunkforge.parsers.native.code import SourceCodeParser
 from chunkforge.parsers.native.csv import CSVParser
 from chunkforge.parsers.native.docx import DOCXParser
+from chunkforge.parsers.native.email import EmailParser
+from chunkforge.parsers.native.epub import EPUBParser
 from chunkforge.parsers.native.html import HTMLParser
 from chunkforge.parsers.native.json import JSONParser
 from chunkforge.parsers.native.markdown import MarkdownParser
+from chunkforge.parsers.native.notebook import NotebookParser
+from chunkforge.parsers.native.odf import ODFParser
 from chunkforge.parsers.native.pptx import PPTXParser
 from chunkforge.parsers.native.text import TextParser
 from chunkforge.parsers.native.xlsx import XLSXParser
@@ -57,6 +67,7 @@ class Diagnostics(Model):
     stage_timings: dict[str, float] = Field(default_factory=dict)
     parse_coverage_status: str = "all decoded source characters retained"
     provider_calls: int = 0
+    provider_reserved_tokens: int = 0
     fallback_reason: str | None = None
     warnings: tuple[str, ...] = ()
 
@@ -77,9 +88,13 @@ class Pipeline:
         parsers: ParserRegistry | None = None,
         chunkers: ChunkerRegistry | None = None,
         embeddings: EmbeddingProvider | None = None,
+        budget: BudgetLedger | None = None,
+        transport: Transport = http_transport,
     ) -> None:
         self.config = config or Config()
         self.embeddings = embeddings
+        self.budget = budget or BudgetLedger()
+        self.transport = transport
         self.parsers = parsers or ParserRegistry(
             [
                 TextParser(),
@@ -93,6 +108,16 @@ class Pipeline:
                 PPTXParser(),
                 PyPDFParser(),
                 PDFPlumberParser(),
+                SourceCodeParser(),
+                NotebookParser(),
+                EmailParser(),
+                EPUBParser(),
+                ODFParser(),
+                RTFParser(),
+                LaTeXParser(),
+                TesseractParser(),
+                PDFOCRParser(),
+                GROBIDParser(),
             ]
         )
         self.chunkers = chunkers or ChunkerRegistry(
@@ -123,7 +148,13 @@ class Pipeline:
             raise ResourceLimit("input exceeds configured byte limit")
         source = Source(data=data, filename=filename)
         fmt = detect(source)
+        if fmt == "image" and not self.config.parser.enable_ocr:
+            raise BackendUnavailable("OCR is disabled; explicitly enable parser.enable_ocr")
         name = str(getattr(self.config.parser, "json_parser" if fmt == "json" else fmt))
+        if name == "tesseract_pdf" and not self.config.parser.enable_ocr:
+            raise BackendUnavailable("PDF OCR is disabled")
+        if name == "grobid" and not self.config.parser.enable_local_services:
+            raise BackendUnavailable("local parser services are disabled")
         parser = self.parsers.get(name)
         if not parser.supports(source):
             raise UnsupportedFormat("configured parser does not support source")
@@ -157,7 +188,7 @@ class Pipeline:
         fallback_reason: str | None = None
         semantic: SemanticChunker | None = None
         planning = self.config.planning
-        if requested_mode == "semantic":
+        if requested_mode in {"semantic", "advanced"}:
             try:
                 provider = self.embeddings
                 if provider is None:
@@ -179,8 +210,41 @@ class Pipeline:
                 fallback_reason = "semantic backend unavailable"
             if planning.default == "recursive" and semantic is not None:
                 planning = planning.model_copy(update={"default": "semantic"})
+        advice = None
+        provider_calls = provider_reserved_tokens = 0
+        if requested_mode == "advanced":
+            advanced_cfg = self.config.intelligence.advanced
+            if classify(document.original_text).confidence < advanced_cfg.minimum_confidence:
+                advanced = AdvancedAdvisor(advanced_cfg, self.budget, self.transport).advise(
+                    document
+                )
+                provider_calls, provider_reserved_tokens = advanced.calls, advanced.reserved_tokens
+                if (
+                    advanced.advice
+                    and advanced.advice.confidence >= advanced_cfg.minimum_confidence
+                ):
+                    advice = advanced.advice
+                    effective_mode = "advanced"
+                    fallback_reason = None
+                    document = document.model_copy(
+                        update={
+                            "metadata": {
+                                **document.metadata,
+                                "domain": advice.domain,
+                                "advanced_evidence_ids": list(advice.evidence_ids),
+                            }
+                        }
+                    )
+                else:
+                    if self.config.intelligence.fallback == "error":
+                        raise BackendUnavailable("required advanced advice unavailable")
+                    fallback_reason = (
+                        advanced.reason or "advanced advice below confidence threshold"
+                    )
+            else:
+                fallback_reason = "local evidence sufficient; advanced request skipped"
         planned = plan_regions(
-            document, planning, frozenset({"embeddings"}) if semantic else frozenset()
+            document, planning, frozenset({"embeddings"}) if semantic else frozenset(), advice
         )
 
         def execute(use_semantic: bool) -> list[Chunk]:
@@ -244,6 +308,8 @@ class Pipeline:
                 requested_mode=requested_mode,
                 effective_mode=effective_mode,
                 fallback_reason=fallback_reason,
+                provider_calls=provider_calls,
+                provider_reserved_tokens=provider_reserved_tokens,
                 config_hash=self.config.effective_hash,
                 request_id=str(uuid4()),
                 warnings=document.diagnostics,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — unreleased
+
+- Add constrained advanced-provider advice, free-only controls and account budgets.
+- Add extended formats, local GROBID and opt-in image/PDF OCR.
+- Validate 124 tests including real OCR and mocked provider outage/invalid-output cases.
+
 ## 0.4.0 — unreleased
 
 - Add offline ONNX semantics, revision/hash-verified assets and local tokenizer alignment.

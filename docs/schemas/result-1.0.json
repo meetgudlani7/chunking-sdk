@@ -184,6 +184,11 @@
           "title": "Provider Calls",
           "type": "integer"
         },
+        "provider_reserved_tokens": {
+          "default": 0,
+          "title": "Provider Reserved Tokens",
+          "type": "integer"
+        },
         "fallback_reason": {
           "anyOf": [
             {

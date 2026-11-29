@@ -39,6 +39,12 @@ semantic = [
     "onnxruntime>=1.20,<2",
     "tokenizers>=0.21,<1",
 ]
+extended = [
+    "striprtf>=0.0.29,<1",
+]
+ocr = [
+    "pillow>=11,<14",
+]
 
 [dependency-groups]
 dev = [
@@ -74,5 +80,5 @@ addopts = "-ra"
 chunkforge = "chunkforge.cli:app"
 
 [[tool.mypy.overrides]]
-module = ["openpyxl", "openpyxl.*", "onnxruntime", "onnxruntime.*"]
+module = ["openpyxl", "openpyxl.*", "onnxruntime", "onnxruntime.*", "striprtf", "striprtf.*", "pypdfium2", "pypdfium2.*"]
 ignore_missing_imports = true

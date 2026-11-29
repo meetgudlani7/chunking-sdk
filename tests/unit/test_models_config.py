@@ -14,7 +14,7 @@ from chunkforge.core.source import SourceLocation
     [
         "unknown: true",
         "version: 2",
-        "intelligence: {mode: advanced}",
+        "intelligence: {mode: unavailable}",
         "chunking: {overlap_tokens: 512}",
         "chunking: {max_tokens: 0}",
         "version: 1\nversion: 1",
