@@ -1,0 +1,127 @@
+from pathlib import Path
+from time import perf_counter
+from typing import Literal
+from uuid import uuid4
+
+from pydantic import Field
+
+from chunkforge.config.loader import load_yaml
+from chunkforge.config.schema import Config
+from chunkforge.core.chunk import Chunk
+from chunkforge.core.context import Context, UnicodeTokenizer
+from chunkforge.core.document import Document
+from chunkforge.core.errors import ResourceLimit, UnsupportedFormat
+from chunkforge.core.source import Model, Source
+from chunkforge.parsers.detect import detect
+from chunkforge.parsers.native.markdown import MarkdownParser
+from chunkforge.parsers.native.text import TextParser
+from chunkforge.parsers.registry import ParserRegistry
+from chunkforge.planning.regions import regions
+from chunkforge.strategies.fixed import FixedChunker
+from chunkforge.strategies.recursive import RecursiveChunker
+from chunkforge.strategies.registry import ChunkerRegistry
+from chunkforge.strategies.structural import StructuralChunker
+from chunkforge.validation.coverage import Coverage, validate
+
+
+class Diagnostics(Model):
+    requested_mode: str = "rule"
+    effective_mode: str = "rule"
+    parser: str
+    config_hash: str
+    request_id: str
+    stage_timings: dict[str, float] = Field(default_factory=dict)
+    parse_coverage_status: str = "all decoded source characters retained"
+    provider_calls: int = 0
+    fallback_reason: str | None = None
+    warnings: tuple[str, ...] = ()
+
+
+class Result(Model):
+    schema_version: Literal["1.0"] = "1.0"
+    document: Document
+    chunks: tuple[Chunk, ...]
+    coverage: Coverage
+    diagnostics: Diagnostics
+
+
+class Pipeline:
+    def __init__(
+        self,
+        config: Config | None = None,
+        *,
+        parsers: ParserRegistry | None = None,
+        chunkers: ChunkerRegistry | None = None,
+    ) -> None:
+        self.config = config or Config()
+        self.parsers = parsers or ParserRegistry([TextParser(), MarkdownParser()])
+        self.chunkers = chunkers or ChunkerRegistry(
+            [
+                FixedChunker(),
+                RecursiveChunker(),
+                StructuralChunker(),
+            ]
+        )
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "Pipeline":
+        return cls(load_yaml(path))
+
+    def process(self, path: str | Path) -> Result:
+        path = Path(path)
+        with path.open("rb") as stream:
+            data = stream.read(self.config.limits.max_input_bytes + 1)
+        return self.process_bytes(data, filename=path.name)
+
+    def process_bytes(self, data: bytes, *, filename: str = "document.txt") -> Result:
+        start = perf_counter()
+        if len(data) > self.config.limits.max_input_bytes:
+            raise ResourceLimit("input exceeds configured byte limit")
+        source = Source(data=data, filename=filename)
+        fmt = detect(source)
+        name = self.config.parser.markdown if fmt == "markdown" else self.config.parser.text
+        parser = self.parsers.get(name)
+        if not parser.supports(source):
+            raise UnsupportedFormat("configured parser does not support source")
+        context = Context(
+            UnicodeTokenizer(),
+            self.config.limits.max_chunks,
+            self.config.limits.max_output_chars,
+        )
+        document = parser.parse(source, context)
+        if len(document.elements) > self.config.limits.max_elements:
+            raise ResourceLimit("too many parsed elements")
+        if len(document.original_text) > (
+            self.config.limits.max_chunks * self.config.chunking.max_tokens
+        ):
+            raise ResourceLimit("source cannot fit within output chunk limit")
+        parsed = perf_counter()
+        strategy = self.chunkers.get(self.config.planning.default)
+        chunks: list[Chunk] = []
+        output_chars = 0
+        for region in regions(document, strategy.name == "structural"):
+            batch = strategy.chunk(region, self.config.chunking, context)
+            output_chars += sum(len(chunk.content) for chunk in batch)
+            if len(chunks) + len(batch) > self.config.limits.max_chunks:
+                raise ResourceLimit("too many output chunks")
+            if output_chars > self.config.limits.max_output_chars:
+                raise ResourceLimit("output exceeds character limit")
+            chunks.extend(batch)
+        chunked = perf_counter()
+        coverage = validate(document, tuple(chunks), self.config.chunking.max_tokens)
+        return Result(
+            document=document,
+            chunks=tuple(chunks),
+            coverage=coverage,
+            diagnostics=Diagnostics(
+                parser=parser.name,
+                config_hash=self.config.effective_hash,
+                request_id=str(uuid4()),
+                warnings=document.diagnostics,
+                stage_timings={
+                    "parse": parsed - start,
+                    "chunk": chunked - parsed,
+                    "validate": perf_counter() - chunked,
+                },
+            ),
+        )

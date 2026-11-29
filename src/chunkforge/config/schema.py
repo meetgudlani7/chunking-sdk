@@ -1,0 +1,64 @@
+import hashlib
+from typing import Literal, Self
+
+from pydantic import Field, field_validator, model_validator
+
+from chunkforge.core.source import Model
+
+StrategyName = Literal["fixed", "recursive", "structural"]
+
+
+class ParserConfig(Model):
+    text: Literal["native_text"] = "native_text"
+    markdown: Literal["native_markdown"] = "native_markdown"
+
+
+class ChunkingConfig(Model):
+    tokenizer: Literal["unicode_codepoint_v1"] = "unicode_codepoint_v1"
+    max_tokens: int = Field(default=512, ge=1, le=100000)
+    target_tokens: int = Field(default=384, ge=1)
+    min_tokens: int = Field(default=80, ge=0)
+    overlap_tokens: int = Field(default=48, ge=0)
+
+    @model_validator(mode="after")
+    def sizes(self) -> Self:
+        if not self.min_tokens <= self.target_tokens <= self.max_tokens:
+            raise ValueError("require min <= target <= max")
+        if self.overlap_tokens >= self.max_tokens:
+            raise ValueError("overlap must be smaller than max_tokens")
+        return self
+
+
+class PlanningConfig(Model):
+    default: StrategyName = "recursive"
+
+
+class Limits(Model):
+    max_input_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=20 * 1024 * 1024)
+    max_elements: int = Field(default=100000, ge=1, le=100000)
+    max_chunks: int = Field(default=100000, ge=1, le=100000)
+    max_output_chars: int = Field(default=40 * 1024 * 1024, ge=1, le=40 * 1024 * 1024)
+
+
+class IntelligenceConfig(Model):
+    mode: Literal["rule"] = "rule"
+
+
+class Config(Model):
+    version: Literal[1] = 1
+    parser: ParserConfig = ParserConfig()
+    intelligence: IntelligenceConfig = IntelligenceConfig()
+    planning: PlanningConfig = PlanningConfig()
+    chunking: ChunkingConfig = ChunkingConfig()
+    limits: Limits = Limits()
+
+    @field_validator("version", mode="before")
+    @classmethod
+    def exact_version(cls, value: object) -> object:
+        if type(value) is not int:
+            raise ValueError("version must be an integer")
+        return value
+
+    @property
+    def effective_hash(self) -> str:
+        return hashlib.sha256(self.model_dump_json().encode()).hexdigest()
