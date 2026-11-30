@@ -14,6 +14,7 @@ from chunkforge.parsers.builder import DocumentBuilder
 from chunkforge.parsers.detect import detect
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 
 def paragraph_text(node: XMLElement) -> str:
@@ -36,7 +37,16 @@ class DOCXParser:
         return detect(source) == "docx"
 
     def capabilities(self) -> set[str]:
-        return {"text", "tables", "styles", "lists", "package_paths", "headers", "footnotes"}
+        return {
+            "text",
+            "tables",
+            "styles",
+            "lists",
+            "package_paths",
+            "headers",
+            "footnotes",
+            "relationships",
+        }
 
     def parse(self, source: Source, context: Context) -> Document:
         builder = DocumentBuilder(
@@ -44,8 +54,29 @@ class DOCXParser:
             "docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
+        relationships: list[dict[str, str]] = []
         with open_archive(source.data) as archive:
             names = archive.namelist()
+            for relationship_part in sorted(n for n in names if n.endswith(".rels")):
+                try:
+                    root = ET.fromstring(archive.read(relationship_part), forbid_dtd=True)
+                    seen: set[str] = set()
+                    for relationship in root:
+                        identifier = relationship.get("Id", "")
+                        if not identifier or identifier in seen or not relationship.get("Target"):
+                            raise ValueError("invalid relationship")
+                        seen.add(identifier)
+                        relationships.append(
+                            {
+                                "part": relationship_part,
+                                "id": identifier,
+                                "type": relationship.get("Type", ""),
+                                "target": relationship.get("Target", ""),
+                                "target_mode": relationship.get("TargetMode", "Internal"),
+                            }
+                        )
+                except (ET.ParseError, DefusedXmlException, ValueError) as exc:
+                    raise ChunkForgeError("invalid DOCX relationships") from exc
             parts = ["word/document.xml"] + sorted(
                 n
                 for n in names
@@ -98,6 +129,14 @@ class DOCXParser:
                         level=level,
                         metadata={
                             "style": style_name,
+                            "relationship_ids": sorted(
+                                {
+                                    value
+                                    for descendant in node.iter()
+                                    for attribute, value in descendant.attrib.items()
+                                    if attribute.startswith(R)
+                                }
+                            ),
                             "numbered": node.find(f"{W}pPr/{W}numPr") is not None,
                         },
                     )
@@ -116,4 +155,9 @@ class DOCXParser:
             builder.warnings.append(
                 "Field instructions and tracked changes retained; no evaluation."
             )
-        return builder.finish()
+        document = builder.finish()
+        return document.model_copy(
+            update={
+                "metadata": {**document.metadata, "relationships": relationships},
+            }
+        )

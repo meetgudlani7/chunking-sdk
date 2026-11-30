@@ -183,3 +183,38 @@ def test_known_pdf_backend_fallback() -> None:
     assert result.diagnostics.parser == "pdfplumber"
     assert result.diagnostics.parser_fallback_reason
     assert result.coverage.ratio == 1
+
+
+def test_docx_preserves_external_relationships_as_inert_metadata() -> None:
+    from io import BytesIO
+
+    import docx
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    from chunkforge import Pipeline
+
+    document = docx.Document()
+    paragraph = document.add_paragraph("Original link: ")
+    identifier = document.part.relate_to(
+        "https://example.invalid/never-fetch", RELATIONSHIP_TYPE.HYPERLINK, is_external=True
+    )
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), identifier)
+    run, text = OxmlElement("w:r"), OxmlElement("w:t")
+    text.text = "reference"
+    run.append(text)
+    link.append(run)
+    paragraph._p.append(link)
+    buffer = BytesIO()
+    document.save(buffer)
+    result = Pipeline().process_bytes(buffer.getvalue(), filename="links.docx")
+    assert "Original link: reference" in result.document.original_text
+    assert any(
+        relationship["id"] == identifier
+        and relationship["target"] == "https://example.invalid/never-fetch"
+        and relationship["target_mode"] == "External"
+        for relationship in result.document.metadata["relationships"]
+    )
+    assert result.coverage.ratio == 1

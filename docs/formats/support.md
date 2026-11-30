@@ -11,7 +11,7 @@ All supported families have synthetic fixture or adapter contract tests.
 | JSON, JSONL | Verbatim records and JSON pointers | Nested objects remain within records |
 | XML | Safe validation, verbatim syntax | Detailed tree enrichment pending |
 | HTML | Text, heading tree, DOM paths, table spans | Scripts/styles/images explicitly excluded; no remote resources |
-| DOCX | Ordered paragraphs/tables, styles/lists, headers/notes | No invented pages; nested/vertical tables degrade explicitly; relationship enrichment incomplete |
+| DOCX | Ordered paragraphs/tables, styles/lists, headers/notes | No invented pages; nested/vertical tables degrade explicitly; package relationships retained as inert metadata |
 | XLSX | Sheets/cell ranges, merges, formula text and cached values | No formula evaluation; embedded objects excluded |
 | PPTX | Slides, grouped shapes, tables, notes | Non-text shapes excluded |
 | Digital PDF | pypdf/pdfplumber pages, text and declared coordinates | Layout/table fidelity not guaranteed; backend fallback explicit |
