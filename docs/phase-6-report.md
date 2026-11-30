@@ -16,7 +16,10 @@ checks. Optional dependencies remain separate; no paid service is mandatory.
 
 ## Actual verification
 
-- Python 3.14.7: 140 tests passed before the additional concurrency regression.
+- Python 3.14.7: 141 tests passed. Python 3.11.9: 140 tests passed, followed
+  by all 7 API/CLI tests including the new concurrency regression.
+- Clean Python 3.11 core-only wheel installation processed text with full coverage.
+- Wheel/sdist and strict MkDocs builds passed.
 - Ruff checks and formatting passed; strict mypy passed for 80 source files.
 - Native macOS tests verify network/file restrictions, memory/deadline handling,
   and parent-only provider credentials.
@@ -26,14 +29,22 @@ checks. Optional dependencies remain separate; no paid service is mandatory.
 - Earlier coverage measurement: 83% statements over 133 tests; subprocess worker
   execution is not included in that coverage measurement.
 
-Additional cross-version, build and hosted CI results will be recorded after they
-finish. No unexecuted check is represented as passing.
+A short native-sandbox load experiment used 4 clients, 2 worker slots and 20
+requests: 2 completed with full coverage and 18 received the expected 429. A request
+after saturation succeeded. The report includes all-response latency, so it must
+not be interpreted as successful-request throughput. Results are in
+`benchmarks/results/load-local.json`; rerun `uv run --all-extras python benchmarks/load.py`.
+
+Hosted CI exposed a Linux-only type error, fixed in a follow-up commit. Current
+Linux runtime verification is still in progress.
 
 ## Limitations and remaining work
 
 Linux isolation and the Docker recipe require runtime verification. LibreOffice,
 FFmpeg/whisper.cpp, GROBID and local llama.cpp integrations have contract tests;
-real conversion/transcription/service inference verification remains pending.
+real transcription/service inference verification remains pending. A real macOS
+LibreOffice conversion attempt failed under the sandbox (converter exit 1); no
+filesystem or network restrictions were relaxed to conceal that failure.
 Multilingual E5 is configured but has not been evaluated locally. The four-query
 synthetic benchmark shows no retrieval advantage over recursive chunking; recursive
 remains the default. It does not establish production retrieval accuracy, parser

@@ -12,7 +12,9 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
 
     package = Path(chunkforge.__file__).parent.resolve()
     reads = {
+        str(Path(sys.prefix).absolute()),
         str(Path(sys.prefix).resolve()),
+        str(Path(sys.base_prefix).absolute()),
         str(Path(sys.base_prefix).resolve()),
         str(package),
         str(scratch.resolve()),
@@ -30,6 +32,15 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
         "/etc/fonts",
         "/dev",
     }
+    # uv-managed environments can point through an additional interpreter symlink.
+    # Bind each target directory at its original path so that exec can resolve it.
+    executable = Path(sys.executable).absolute()
+    seen: set[Path] = set()
+    while executable.is_symlink() and executable not in seen:
+        seen.add(executable)
+        target = executable.readlink()
+        executable = target if target.is_absolute() else executable.parent / target
+        reads.add(str(executable.parent))
     for asset in (
         config.intelligence.embeddings.model_dir,
         config.chunking.tokenizer_path,

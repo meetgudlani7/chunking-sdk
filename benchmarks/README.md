@@ -16,3 +16,7 @@ Native legacy/media tests are marked as contracts unless the external executable
 weights have been exercised separately. Larger annotated multi-column/scanned/legal
 holdouts, human-reviewed evidence and load testing on deployment hardware remain
 release evaluation work. Do not infer superior RAG performance from this corpus.
+
+Run `uv run --all-extras python benchmarks/load.py` for the short API saturation
+experiment. It records rejection counts, all-response latency and capacity recovery.
+It is not a sustained-load capacity estimate.

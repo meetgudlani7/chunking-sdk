@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 from time import monotonic
 from typing import Literal
@@ -93,12 +94,17 @@ def process_isolated(
         "openrouter": "https://openrouter.ai/api/v1/chat/completions",
         "llamacpp": cfg.local_url,
     }
-    with tempfile.TemporaryDirectory(prefix="chunkforge-worker-") as temporary:
+    with (
+        tempfile.TemporaryDirectory(prefix="chunkforge-worker-") as temporary,
+        ExitStack() as sockets,
+    ):
         scratch = Path(temporary).resolve()
         (scratch / "input.bin").write_bytes(data)
         (scratch / "filename.json").write_text(json.dumps(Path(filename.replace("\\", "/")).name))
         (scratch / "config.json").write_text(config.model_dump_json(by_alias=True))
         parent, child = socket.socketpair()
+        sockets.enter_context(parent)
+        sockets.enter_context(child)
         command = [
             sys.executable,
             "-m",
