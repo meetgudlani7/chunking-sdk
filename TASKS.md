@@ -37,7 +37,7 @@ Authoritative specification: CHUNKFORGE_MASTER_PLAN.md (read in full).
 - [x] Phase 2: structured/office/PDF formats, table chunking, API/CLI, Docker, contract tests.
 - [x] Phase 3: domain evidence, ordered regional rules, clause/code and hierarchy.
 - [x] Phase 4: local embedding interfaces, offline semantic splitting, cache and benchmarks.
-- [ ] Phase 5: opt-in advanced providers, bounded budgets/fallback, extended formats and OCR.
+- [x] Phase 5: opt-in advanced providers, bounded budgets/fallback, extended formats and OCR.
 - [ ] Phase 6: process isolation, deployment recipes, SBOM/audits, fuzz/load tests, release report.
 - [ ] Push incremental verified commits to the user-provided GitHub repository.
 
@@ -68,3 +68,11 @@ results stored. See docs/phase-4-report.md. No retrieval improvement claim.
 Add constrained advice-only advanced providers with explicit server approval, account
 budgets, schema/ID validation and simulated failure fallback. Add code/email/notebook,
 EPUB/ODF/RTF/LaTeX and OCR adapters with safe defaults and explicit exclusions.
+
+Phase 5 verification: 124 tests passed; real PNG/PDF OCR, offline BGE, mocked provider/GROBID
+contracts. GitHub API access restored through the existing credential helper; PRs #1–#3 created.
+### Phase 6 plan
+Add bounded worker-process execution and native network/file isolation where available;
+keep hosted transport behind a trusted parent broker. Add isolated legacy/media adapters,
+CI/SBOM/secret checks, load/fuzz cases, polished docs, Azure recipe and release checklist.
+Verify Linux/container capabilities when available; record unavailable runtime checks explicitly.

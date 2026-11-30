@@ -11,6 +11,8 @@ StrategyName = Literal[
 
 
 class ParserConfig(Model):
+    enable_ocr: bool = False
+    enable_local_services: bool = False
     text: Literal["native_text"] = "native_text"
     markdown: Literal["native_markdown"] = "native_markdown"
     html: Literal["native_html"] = "native_html"
@@ -22,7 +24,17 @@ class ParserConfig(Model):
     docx: Literal["native_docx"] = "native_docx"
     xlsx: Literal["native_xlsx"] = "native_xlsx"
     pptx: Literal["native_pptx"] = "native_pptx"
-    pdf: Literal["pypdf", "pdfplumber"] = "pypdf"
+    pdf: Literal["pypdf", "pdfplumber", "tesseract_pdf", "grobid"] = "pypdf"
+    code: Literal["native_code"] = "native_code"
+    notebook: Literal["native_notebook"] = "native_notebook"
+    email: Literal["native_email"] = "native_email"
+    epub: Literal["native_epub"] = "native_epub"
+    odt: Literal["native_odf"] = "native_odf"
+    ods: Literal["native_odf"] = "native_odf"
+    odp: Literal["native_odf"] = "native_odf"
+    rtf: Literal["native_rtf"] = "native_rtf"
+    latex: Literal["native_latex"] = "native_latex"
+    image: Literal["tesseract"] = "tesseract"
     on_partial: Literal["warn", "error"] = "warn"
 
 
@@ -101,8 +113,40 @@ class SemanticConfig(Model):
     debug: bool = False
 
 
+class AdvancedConfig(Model):
+    provider: Literal["groq", "gemini", "openrouter", "llamacpp"] = "groq"
+    model: str = Field(default="openai/gpt-oss-20b", min_length=1, max_length=200)
+    api_key_env: Literal["GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"] = "GROQ_API_KEY"
+    allow_remote: bool = False
+    server_approved: bool = False
+    free_tier_confirmed: bool = False
+    paid_fallback: Literal[False] = False
+    local_url: Literal["http://127.0.0.1:8080/v1/chat/completions"] = (
+        "http://127.0.0.1:8080/v1/chat/completions"
+    )
+    max_calls_per_document: int = Field(default=1, ge=0, le=2)
+    max_total_tokens_per_document: int = Field(default=3000, ge=0, le=3000)
+    max_completion_tokens: int = Field(default=256, ge=32, le=512)
+    account_max_calls: int = Field(default=1000, ge=0, le=1000)
+    account_max_tokens: int = Field(default=200000, ge=0, le=200000)
+    timeout_seconds: float = Field(default=10, ge=0.1, le=30)
+    minimum_confidence: float = Field(default=0.7, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def key_provider(self) -> Self:
+        expected = {
+            "groq": "GROQ_API_KEY",
+            "gemini": "GEMINI_API_KEY",
+            "openrouter": "OPENROUTER_API_KEY",
+        }
+        if self.provider in expected and self.api_key_env != expected[self.provider]:
+            raise ValueError("api_key_env must belong to the selected provider")
+        return self
+
+
 class IntelligenceConfig(Model):
-    mode: Literal["rule", "semantic"] = "rule"
+    mode: Literal["rule", "semantic", "advanced"] = "rule"
+    advanced: AdvancedConfig = AdvancedConfig()
     embeddings: EmbeddingsConfig = EmbeddingsConfig()
     semantic: SemanticConfig = SemanticConfig()
     fallback: Literal["rule", "error"] = "rule"

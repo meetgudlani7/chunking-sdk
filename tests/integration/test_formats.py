@@ -1,3 +1,4 @@
+import shutil
 from io import BytesIO
 from pathlib import Path
 
@@ -122,10 +123,13 @@ def test_pdf_text_and_encryption() -> None:
     page[NameObject("/Contents")] = writer._add_object(stream)
     data = BytesIO()
     writer.write(data)
-    for backend in ("pypdf", "pdfplumber"):
-        result = Pipeline(Config(parser=ParserConfig(pdf=backend))).process_bytes(
-            data.getvalue(), filename="misleading.txt"
-        )
+    backends = ["pypdf", "pdfplumber"]
+    if shutil.which("tesseract"):
+        backends.append("tesseract_pdf")
+    for backend in backends:
+        result = Pipeline(
+            Config(parser=ParserConfig(pdf=backend, enable_ocr=backend == "tesseract_pdf"))
+        ).process_bytes(data.getvalue(), filename="misleading.txt")
         assert "Hello PDF" in result.document.original_text
         assert result.document.elements[0].source[0].page == 1
         assert result.coverage.ratio == 1

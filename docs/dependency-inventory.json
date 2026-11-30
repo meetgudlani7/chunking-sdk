@@ -1297,6 +1297,20 @@
     ]
   },
   {
+    "name": "striprtf",
+    "version": "0.0.35",
+    "license": "BSD-3-Clause",
+    "license_classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "evidence": [
+      {
+        "path": "striprtf-0.0.35.dist-info/licenses/LICENSE",
+        "sha256": "5e3d3399202cd1f80196a3b33836b67d5e27df6cbedd059c3aa6f4ae9f054278"
+      }
+    ]
+  },
+  {
     "name": "tokenizers",
     "version": "0.23.3",
     "license": null,

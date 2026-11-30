@@ -16,6 +16,7 @@ from chunkforge import Pipeline
 from chunkforge.config.loader import loads_yaml
 from chunkforge.config.schema import Config
 from chunkforge.core.errors import ChunkForgeError
+from chunkforge.intelligence.budget import BudgetLedger
 
 STATUS = {
     "resource_limit": 413,
@@ -72,6 +73,7 @@ def create_app(
     app = FastAPI(title="ChunkForge", version="0.2.0")
     app.add_middleware(BodyLimit, maximum=policy.limits.max_input_bytes + 131072)
     semaphore = asyncio.Semaphore(max_concurrency)
+    ledger = BudgetLedger()
 
     @app.middleware("http")
     async def authenticate(request: Request, call_next: Callable[[Request], Awaitable[Any]]) -> Any:
@@ -115,7 +117,11 @@ def create_app(
                         )
                     candidate = loads_yaml(config_yaml)
                     if (
-                        candidate.intelligence.embeddings != policy.intelligence.embeddings
+                        candidate.parser.enable_ocr != policy.parser.enable_ocr
+                        or candidate.parser.enable_local_services
+                        != policy.parser.enable_local_services
+                        or candidate.intelligence.embeddings != policy.intelligence.embeddings
+                        or candidate.intelligence.advanced != policy.intelligence.advanced
                         or candidate.chunking.tokenizer_path != policy.chunking.tokenizer_path
                     ):
                         return JSONResponse(
@@ -138,7 +144,7 @@ def create_app(
                 data = await file.read(effective.limits.max_input_bytes + 1)
                 filename = Path((file.filename or "document.txt").replace("\\", "/")).name
                 result = await run_in_threadpool(
-                    Pipeline(effective).process_bytes, data, filename=filename
+                    Pipeline(effective, budget=ledger).process_bytes, data, filename=filename
                 )
                 return JSONResponse(result.model_dump(mode="json"))
         except ChunkForgeError as exc:

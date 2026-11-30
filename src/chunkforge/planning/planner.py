@@ -1,4 +1,8 @@
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from chunkforge.intelligence.advanced import Advice
 
 from chunkforge.config.schema import PlanningConfig, StrategyName
 from chunkforge.core.document import Document
@@ -18,9 +22,12 @@ class PlannedRegion:
 
 
 def plan_regions(
-    document: Document, config: PlanningConfig, capabilities: frozenset[str] = frozenset()
+    document: Document,
+    config: PlanningConfig,
+    capabilities: frozenset[str] = frozenset(),
+    advice: "Advice | None" = None,
 ) -> tuple[PlannedRegion, ...]:
-    if not config.rules:
+    if not config.rules and advice is None:
         return tuple(
             PlannedRegion(r, config.override or config.default)
             for r in regions(
@@ -57,7 +64,7 @@ def plan_regions(
         evidence = classify(
             " ".join(h[2] for h in heading_stack) + " " + element.text, (element.id,)
         )
-        domain = config.domain or evidence.domain
+        domain = config.domain or (advice.domain if advice else evidence.domain)
         strategy, reason = config.default, "default"
         for index, rule in enumerate(config.rules):
             when = rule.when
@@ -70,12 +77,18 @@ def plan_regions(
             ):
                 strategy, reason = rule.use, f"rule:{index}"
                 break
+        if reason == "default" and advice:
+            for suggestion in advice.strategy_suggestions:
+                if suggestion.element_id == element.id:
+                    strategy, reason = suggestion.strategy, "provider advice"
+                    break
         if config.override:
             strategy, reason = config.override, "explicit override"
         path = tuple(h[2] for h in heading_stack)
         current = PlannedRegion(Region(document, a, b, path), strategy, domain, reason)
         if (
             result
+            and not (advice and element.id in advice.boundary_ids)
             and group == previous_group
             and result[-1].strategy == strategy
             and result[-1].region.end == a

@@ -26,6 +26,17 @@ def detect(source: Source) -> str:
     if data.startswith(b"PK"):
         with open_archive(data) as archive:
             names = set(archive.namelist())
+            if "META-INF/container.xml" in names:
+                return "epub"
+            if "mimetype" in names:
+                mime = archive.read("mimetype").decode("ascii", errors="strict")
+                odf = {
+                    "application/vnd.oasis.opendocument.text": "odt",
+                    "application/vnd.oasis.opendocument.spreadsheet": "ods",
+                    "application/vnd.oasis.opendocument.presentation": "odp",
+                }
+                if mime in odf:
+                    return odf[mime]
             for marker, fmt in [
                 ("word/document.xml", "docx"),
                 ("xl/workbook.xml", "xlsx"),
@@ -34,7 +45,11 @@ def detect(source: Source) -> str:
                 if marker in names:
                     return fmt
         raise UnsupportedFormat("unsupported ZIP package")
-    if data.startswith((b"\x89PNG", b"\xff\xd8", b"\x1f\x8b")):
+    if data.startswith(b"{\\rtf"):
+        return "rtf"
+    if data.startswith((b"\x89PNG", b"\xff\xd8", b"II*\x00", b"MM\x00*")):
+        return "image"
+    if data.startswith((b"\x1f\x8b",)):
         raise UnsupportedFormat("binary format requires an optional adapter")
     suffix = Path(source.filename).suffix.lower()
     formats = {
@@ -50,6 +65,10 @@ def detect(source: Source) -> str:
         ".jsonl": "jsonl",
         ".xml": "xml",
     }
+    formats.update({".ipynb": "notebook", ".eml": "email", ".tex": "latex", ".rtf": "rtf"})
+    formats.update(
+        dict.fromkeys([".py", ".js", ".ts", ".java", ".c", ".cpp", ".rs", ".go", ".sh"], "code")
+    )
     if suffix not in formats:
         raise UnsupportedFormat("unsupported extension; no silent text fallback")
     decode(source)
