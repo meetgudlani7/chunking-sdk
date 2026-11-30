@@ -40,7 +40,7 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
         seen.add(executable)
         target = executable.readlink()
         executable = target if target.is_absolute() else executable.parent / target
-        reads.add(str(executable.parent))
+        reads.add(str(executable.parent.parent))
     for asset in (
         config.intelligence.embeddings.model_dir,
         config.chunking.tokenizer_path,

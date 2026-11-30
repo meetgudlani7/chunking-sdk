@@ -91,7 +91,17 @@ class MediaParser:
                 if wav.stat().st_size > 20 * 1024 * 1024:
                     raise ResourceLimit("decoded audio limit")
                 subprocess.run(
-                    [whisper, "-m", self.model_path, "-f", str(wav), "-oj", "-of", str(output)],
+                    [
+                        whisper,
+                        "-ng",
+                        "-m",
+                        self.model_path,
+                        "-f",
+                        str(wav),
+                        "-oj",
+                        "-of",
+                        str(output),
+                    ],
                     check=True,
                     timeout=25,
                     stdout=subprocess.DEVNULL,
