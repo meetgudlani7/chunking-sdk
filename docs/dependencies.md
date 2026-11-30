@@ -63,3 +63,7 @@ For the real CPU transcription check, setup explicitly downloaded
 The [upstream model card](https://huggingface.co/ggerganov/whisper.cpp) declares MIT;
 the upstream SHA-1 was verified before inference. The ignored local model directory
 contains the setup manifest. No weights are committed or downloaded during parsing.
+
+Linux native isolation uses separately installed bubblewrap (LGPL-2.0-or-later);
+it is not bundled in the Python wheel. The Linux integration job installs the
+distribution LibreOffice package for synthetic conversion tests.

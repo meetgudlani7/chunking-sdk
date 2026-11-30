@@ -27,8 +27,7 @@ or nested namespace exceptions. Request YAML cannot enable native parsers.
 For production, use a read-only root filesystem, writable bounded `/tmp`, dropped
 capabilities, a TLS proxy and an egress policy. CI exercises the core and authenticated
 API inside a read-only container with no external network and all capabilities
-dropped. The SDK core container smoke and build have passed; the new authenticated
-API smoke is being verified in CI.
+dropped. The SDK core container smoke, build and authenticated API smoke have passed in CI.
 
 For Office, PDF, OCR, legacy and media workloads, use the host-native sandbox service
 above. A full-format container requires a separately reviewed namespace/seccomp

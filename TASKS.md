@@ -20,7 +20,8 @@ User authorized continuation through all phases with incremental feature branche
 
 Phase 0/1: 70 tests on Python 3.11 and 3.14; Phase 2: 88; Phase 3: 94;
 Phase 4: 100 including real offline BGE; Phase 5: 124 including real PNG/PDF OCR.
-Phase 6: 142 tests on each of Python 3.11 and 3.14; Linux matrix also passes. See phase reports for scope.
+Phase 6: 145 passed and 1 explicit skip on each of Python 3.11 and 3.14.
+Linux CI separately passes native conversion and container SDK/HTTP smoke checks. See phase reports for scope.
 Ruff and strict mypy pass. Final cross-version/check results are being recorded.
 
 ## Pending release gates
@@ -29,7 +30,7 @@ Ruff and strict mypy pass. Final cross-version/check results are being recorded.
 - [x] Push Phase 6 and inspect hosted Linux CI; stacked draft PRs #1–#5 exist.
 - [ ] Review/merge the feature stack; no package release or tag created.
 - [x] Linux container build and restricted non-root core smoke.
-- [ ] Final lightweight container API smoke.
+- [x] Authenticated lightweight container API smoke under restricted Docker settings.
 - [x] Real isolated CPU media transcription and timestamp validation.
 - [x] Real isolated Linux legacy conversion; macOS attempt failed.
 - [ ] Real local llama.cpp/GROBID and multilingual E5 evaluation.

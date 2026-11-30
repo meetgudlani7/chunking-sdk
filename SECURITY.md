@@ -33,3 +33,7 @@ No secrets belong in source control. Credential-pattern CI and dependency auditi
 best-effort gates, not exhaustive secret detection or legal/security review. Report
 vulnerabilities privately using GitHub private vulnerability reporting when available,
 or contact the repository owner privately. Do not post sensitive documents/keys in issues.
+
+The default Docker HTTP recipe is a restricted text-format service using bounded
+process isolation inside the container. Request YAML cannot enable native parsers.
+Use the host-native sandbox service for Office/PDF/OCR/conversion/media workloads.

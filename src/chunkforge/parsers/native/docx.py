@@ -4,6 +4,7 @@ from xml.etree.ElementTree import Element as XMLElement
 
 from defusedxml import ElementTree as ET
 from defusedxml.common import DefusedXmlException
+from pydantic import JsonValue
 
 from chunkforge.core.context import Context
 from chunkforge.core.document import Document
@@ -122,6 +123,17 @@ class DOCXParser:
                         and (style_name[-1:] in "123456" and style_name[-1:])
                         else None
                     )
+                    relationship_ids: list[JsonValue] = [
+                        value
+                        for value in sorted(
+                            {
+                                value
+                                for descendant in node.iter()
+                                for attribute, value in descendant.attrib.items()
+                                if attribute.startswith(R)
+                            }
+                        )
+                    ]
                     builder.add(
                         paragraph_text(node) + "\n",
                         "heading" if level else "paragraph",
@@ -129,14 +141,7 @@ class DOCXParser:
                         level=level,
                         metadata={
                             "style": style_name,
-                            "relationship_ids": sorted(
-                                {
-                                    value
-                                    for descendant in node.iter()
-                                    for attribute, value in descendant.attrib.items()
-                                    if attribute.startswith(R)
-                                }
-                            ),
+                            "relationship_ids": relationship_ids,
                             "numbered": node.find(f"{W}pPr/{W}numPr") is not None,
                         },
                     )

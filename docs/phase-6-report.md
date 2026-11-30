@@ -10,14 +10,17 @@ Legacy conversion and media transcription require native isolation and explicit
 configuration; they never download models. Azure's lightweight recipe uses an
 explicitly weaker process-only mode and a restricted format list.
 
-Added bounded provenance-preserving repair, PDF fallback diagnostics, parser policy
+Added DOCX relationship metadata without target fetching, bounded
+provenance-preserving repair, PDF fallback diagnostics, parser policy
 ceilings, API rate/concurrency limits, fuzz tests, schemas, SBOM and secret-pattern
 checks. Optional dependencies remain separate; no paid service is mandatory.
 
 ## Actual verification
 
-- Python 3.14.7 and 3.11.9: 142 tests passed on each, including real CPU
-  transcription. The separately gated legacy test was added afterward.
+- Python 3.14.7 and 3.11.9: 145 passed, 1 explicitly skipped on each. The skip
+  is Linux legacy conversion, exercised separately in CI. Real CPU transcription,
+  local BGE and PNG/PDF OCR run locally.
+- After the final DOCX metadata type annotation fix, all 12 format tests passed.
 - Clean Python 3.11 core-only wheel installation processed text with full coverage.
 - Wheel/sdist and strict MkDocs builds passed.
 - Ruff checks and formatting passed; strict mypy passed for 80 source files.
@@ -42,8 +45,15 @@ CI omits local model weights, so its real embedding/tokenizer tests skip explici
 
 ## Limitations and remaining work
 
-The Docker recipe and LibreOffice require separate native verification. Real
-FFmpeg/whisper.cpp CPU transcription passed in a network-disabled macOS sandbox.
+Linux CI verified real sandboxed LibreOffice DOC conversion, Docker build,
+non-root offline SDK processing, and an authenticated HTTP request in a read-only
+container with no external network and all capabilities dropped. The native job in
+https://github.com/meetgudlani7/chunking-sdk/actions/runs/46357256127 passed;
+the final combined commit receives another complete CI run.
+
+The default container API intentionally permits only lightweight text formats and
+uses process isolation. Full-format processing uses the host-native sandbox service.
+Real FFmpeg/whisper.cpp CPU transcription passed in a network-disabled macOS sandbox.
 GROBID and local llama.cpp have mocked contracts; real service inference remains pending. A real macOS
 LibreOffice conversion attempt failed under the sandbox (converter exit 1); no
 filesystem or network restrictions were relaxed to conceal that failure.

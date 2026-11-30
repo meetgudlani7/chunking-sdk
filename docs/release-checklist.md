@@ -9,7 +9,7 @@ This is a development snapshot, not a published release candidate.
 - [x] Versioned lockfile, API documentation and deployment recipes.
 - [x] Cross-version local tests, clean-wheel smoke, schema/build/docs checks.
 - [x] Verify Linux bubblewrap in hosted CI and inspect both Python matrix jobs.
-- [ ] Execute container build and non-root isolated request on a supported host.
+- [x] Linux container build, restricted non-root SDK smoke and authenticated HTTP request.
 - [x] Real isolated CPU whisper.cpp transcription with timestamped source spans.
 - [x] Real Linux sandbox LibreOffice DOC conversion; macOS remains unsupported in validation.
 - [ ] Evaluate multilingual E5 and local llama.cpp inference with licensed assets.
