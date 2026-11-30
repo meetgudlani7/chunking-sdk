@@ -1,35 +1,39 @@
-# Architecture and contracts
+# Architecture
 
-`Pipeline` reads bounded input, detects format, selects an injected parser, creates a
-UDM, partitions regions, invokes an injected chunker and validates every output span.
-Parser and chunker protocols are independent; no parser calls a chunker. Core has no
-transport or vendor objects. Registries belong to pipeline instances and request
-state is local. Only trusted Python application code can register implementations;
-YAML cannot import code or enable network access.
+Input/config validation → signature detection/parser registry → UDM → deterministic
+structural/domain evidence → optional intelligence → regional planning → strategy
+execution → coverage/provenance/size validation and bounded repair → result.
 
-`SourceLocation` uses 1-based pages/slides, 0-based half-open character ranges, and
-bbox coordinates require a declared units/origin string. Text sources have no page
-numbers. Table payloads carry cell references, spans, header flags and captions;
-no table parser is enabled yet. Document validation checks IDs, order, roots,
-reciprocal references, cycles and table references. Normalized text must include
-mappings; current parsers perform no normalization.
+Parsers never call chunkers. The UDM owns no decoder objects. The SDK, CLI and API use
+one engine. Registries are injected application objects; YAML never imports code.
+The legacy adapter performs low-level conversion and passes its output to a parser,
+then rebases identity/provenance to the original source without invoking chunking.
 
-`Document`, `Config` and `Result` export JSON Schema into docs/schemas using
-`uv run python scripts/export_schemas.py`. Schema version is 1.0; config version 1.
-The schema can describe future UDM element types without claiming parser support.
+Documents preserve original/canonical text and stable source-linked elements. Plain
+text/Markdown/JSON/XML retain raw syntax; binary/container formats use a declared
+canonical extraction space with native locations. Text-owning elements partition that
+space, including heading elements which may also parent children. Schema validates
+unique IDs, order, hierarchy and table references. Page/slide indices are 1-based;
+character offsets are Unicode codepoints, 0-based half-open; boxes declare units/origin.
 
-Fixed splitting uses max-size windows and exact tail overlap. Recursive splitting
-chooses paragraph, sentence, whitespace, then codepoint boundaries for oversized
-units, and packs units toward the soft target within the hard maximum. Structural
-uses recursive splitting within disjoint heading-bounded regions. Overlap stays
-inside its region. No heading repetition or generated context is emitted yet.
+Leaf chunks carry element-local spans and canonical/native sources. Validation rebuilds
+each chunk from source spans and verifies native locators. Generated headers are marked,
+counted against token limits and excluded from source coverage. Parent chunks have
+separate caps and never inflate leaf coverage. Size repair runs at most twice after
+provenance has passed; missing source content is never manufactured.
 
-Coverage is the union of source ranges divided by all decoded characters. Repeated
-source ranges count separately. Validation reconstructs each chunk from both source
-and element spans. Whitespace is content. Empty input is a valid empty result.
-Plugin errors fail closed with stable error codes; no hidden fallback is available.
+Rule mode is deterministic. Local embeddings use explicit, hash-verified ONNX/tokenizer
+assets, bounded input splitting, L2 normalization and revision/content cache. Advanced
+providers return structured advice only, scoped to sent IDs. First-match rules and hard
+constraints take priority. Invalid/unavailable advice degrades only as configured.
 
-Limits bound input bytes, element count, chunk count and output characters. This SDK
-is synchronous and in-process: native process isolation, wall-clock/RSS enforcement,
-public service auth and concurrency controls are later-phase requirements. Do not
-expose this SDK directly as a public untrusted upload service.
+The API launches bounded workers. Native sandbox profiles restrict file reads/writes
+and network access; workers inherit a minimal environment, not provider credentials.
+Approved HTTP advice goes through a bounded JSON control channel to the trusted parent
+broker, which enforces account/document limits. No pickle is accepted from workers.
+Only the parent holds actual keys. Process groups are killed on deadline/RSS failure.
+
+The model/tool caches, rate limiter and budget ledger belong to application instances.
+They are bounded and synchronized; request state is local. Multi-replica deployments
+need a shared quota/rate authority before enabling providers. No DB is mandatory for
+local or single-instance operation. See SECURITY.md for platform/runtime boundaries.

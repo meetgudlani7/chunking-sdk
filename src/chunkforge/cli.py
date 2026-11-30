@@ -14,12 +14,23 @@ app = typer.Typer(no_args_is_help=True)
 
 @app.command()
 def chunk(
-    file: Path, config: Path | None = None, output: Annotated[Path | None, typer.Option()] = None
+    file: Path,
+    config: Path | None = None,
+    output: Annotated[Path | None, typer.Option()] = None,
+    isolated: bool = False,
 ) -> None:
     """Produce source-linked JSON chunks from a local document."""
     try:
         engine = Pipeline.from_yaml(config) if config else Pipeline()
-        content = engine.process(file).model_dump_json(indent=2)
+        if isolated:
+            from chunkforge.security.isolation import process_isolated
+
+            with file.open("rb") as stream:
+                data = stream.read(engine.config.limits.max_input_bytes + 1)
+            result = process_isolated(data, filename=file.name, config=engine.config)
+        else:
+            result = engine.process(file)
+        content = result.model_dump_json(indent=2)
         if output:
             output.write_text(content + "\n", encoding="utf-8")
         else:

@@ -6,7 +6,7 @@ from pydantic import JsonValue
 
 from chunkforge.core.document import Document
 from chunkforge.core.element import Element, ElementKind, HeadingPayload, TableCell, TablePayload
-from chunkforge.core.errors import ResourceLimit
+from chunkforge.core.errors import ChunkForgeError, ResourceLimit
 from chunkforge.core.source import Source, SourceLocation, stable_id
 
 
@@ -29,6 +29,8 @@ class DocumentBuilder:
         metadata: dict[str, JsonValue] | None = None,
         level: int | None = None,
     ) -> str:
+        if any(0xD800 <= ord(char) <= 0xDFFF for char in text):
+            raise ChunkForgeError("extracted text contains an unpaired Unicode surrogate")
         if len(self.elements) >= 100000 or self.offset + len(text) > 40 * 1024 * 1024:
             raise ResourceLimit("decoded document limit")
         eid = stable_id("el", self.source.source_hash, self.offset, len(self.elements))

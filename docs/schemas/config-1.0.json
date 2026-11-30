@@ -300,6 +300,27 @@
     "Limits": {
       "additionalProperties": false,
       "properties": {
+        "timeout_seconds": {
+          "default": 30,
+          "maximum": 30,
+          "minimum": 0.05,
+          "title": "Timeout Seconds",
+          "type": "number"
+        },
+        "memory_mib": {
+          "default": 1024,
+          "maximum": 4096,
+          "minimum": 32,
+          "title": "Memory Mib",
+          "type": "integer"
+        },
+        "max_output_bytes": {
+          "default": 104857600,
+          "maximum": 104857600,
+          "minimum": 1024,
+          "title": "Max Output Bytes",
+          "type": "integer"
+        },
         "max_pages": {
           "default": 200,
           "maximum": 200,
@@ -342,10 +363,52 @@
     "ParserConfig": {
       "additionalProperties": false,
       "properties": {
+        "allowed_formats": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Formats",
+          "type": "array"
+        },
         "enable_ocr": {
           "default": false,
           "title": "Enable Ocr",
           "type": "boolean"
+        },
+        "enable_legacy": {
+          "default": false,
+          "title": "Enable Legacy",
+          "type": "boolean"
+        },
+        "enable_media": {
+          "default": false,
+          "title": "Enable Media",
+          "type": "boolean"
+        },
+        "whisper_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Whisper Model"
+        },
+        "legacy": {
+          "const": "libreoffice",
+          "default": "libreoffice",
+          "title": "Legacy",
+          "type": "string"
+        },
+        "media": {
+          "const": "whisper_cpp",
+          "default": "whisper_cpp",
+          "title": "Media",
+          "type": "string"
         },
         "enable_local_services": {
           "default": false,
@@ -487,6 +550,16 @@
           "const": "tesseract",
           "default": "tesseract",
           "title": "Image",
+          "type": "string"
+        },
+        "pdf_fallback": {
+          "default": "none",
+          "enum": [
+            "none",
+            "pypdf",
+            "pdfplumber"
+          ],
+          "title": "Pdf Fallback",
           "type": "string"
         },
         "on_partial": {
@@ -721,6 +794,20 @@
       },
       "title": "SemanticConfig",
       "type": "object"
+    },
+    "ValidationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_repair_passes": {
+          "default": 2,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Max Repair Passes",
+          "type": "integer"
+        }
+      },
+      "title": "ValidationConfig",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -731,10 +818,22 @@
       "title": "Version",
       "type": "integer"
     },
+    "validation": {
+      "$ref": "#/$defs/ValidationConfig",
+      "default": {
+        "max_repair_passes": 2
+      }
+    },
     "parser": {
       "$ref": "#/$defs/ParserConfig",
       "default": {
+        "allowed_formats": [],
         "enable_ocr": false,
+        "enable_legacy": false,
+        "enable_media": false,
+        "whisper_model": null,
+        "legacy": "libreoffice",
+        "media": "whisper_cpp",
         "enable_local_services": false,
         "text": "native_text",
         "markdown": "native_markdown",
@@ -758,6 +857,7 @@
         "rtf": "native_rtf",
         "latex": "native_latex",
         "image": "tesseract",
+        "pdf_fallback": "none",
         "on_partial": "warn"
       }
     },
@@ -824,6 +924,9 @@
     "limits": {
       "$ref": "#/$defs/Limits",
       "default": {
+        "timeout_seconds": 30.0,
+        "memory_mib": 1024,
+        "max_output_bytes": 104857600,
         "max_pages": 200,
         "max_input_bytes": 20971520,
         "max_elements": 100000,

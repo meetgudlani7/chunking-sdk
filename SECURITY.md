@@ -1,17 +1,39 @@
-# Security
+# Security policy
 
-No network calls, telemetry, macros, scripts, rendering, model downloads or remote
-resource fetching occur during processing. Source text is data. Unknown formats,
-invalid encoding, unsafe YAML and unsupported configuration fail explicitly.
+The default API uses native sandbox workers: macOS sandbox-exec or Linux bubblewrap
+with working user namespaces. Missing isolation fails explicitly. Direct SDK calls are
+trusted/in-process; use `process_isolated` or CLI `--isolated` for hostile inputs.
 
-Phase 1 is an in-process local SDK. Input/output limits are not an OS sandbox or a
-hard time/memory deadline. Public service isolation/auth/rate limits are pending;
-do not expose this SDK as an unrestricted upload service. Applications must treat
-returned Markdown/HTML as untrusted data before rendering. Metadata can contain
-source text; the SDK does not log it automatically.
+Workers receive bounded input, a minimal environment and local approved asset paths.
+Native profiles block network access and writes outside request scratch space; reads
+are limited to runtime/system/package/assets and scratch paths. Deadlines kill the
+process group; RSS is sampled over descendants and Linux adds an address-space cap.
+Temporary files are removed on success/failure. Memory sampling may briefly overshoot.
+This is defense in depth, not a claim of resistance to every kernel/native-code exploit.
 
-Do not commit secrets or private documents. Report security issues privately to the
-repository owner through the repository host's private vulnerability reporting
-feature when configured. Until a public repository/contact exists, no public
-security reporting address is claimed. Do not post sensitive exploit material in
-public issues. Rotate any exposed credentials outside this SDK.
+Provider keys stay in the parent broker. Workers use bounded JSON messages, never pickle.
+The broker allows only the configured endpoint/model, response cap and document/account
+budget. Hosted calls require explicit operator approval and free-tier confirmation.
+No telemetry, raw-source logging, arbitrary URLs, script/macro execution or implicit
+model downloads. Local GROBID requires explicitly trusted SDK execution.
+
+Archive member/expanded-size/ratio checks precede decoding. XML DTD/entities are disabled.
+Office formulas remain data. Email attachments and unhandled media are explicit exclusions.
+Native converters require sandbox execution. Unsupported/encrypted inputs fail clearly.
+Returned Markdown/HTML is still untrusted content: escape it before rendering.
+
+Public CLI binding requires CHUNKFORGE_API_TOKEN; use TLS and authenticated edge limits.
+Request config cannot enable providers, native tools, arbitrary model paths or broaden
+format policy. Per-client/concurrency limits and account ledgers are single-instance;
+scale-out needs shared enforcement. Do not expose inprocess/process-only mode as a
+replacement for native sandboxing on arbitrary binary uploads. The Azure recipe limits
+itself to lightweight text formats and explicitly has weaker process-only isolation.
+
+No secrets belong in source control. Credential-pattern CI and dependency auditing are
+best-effort gates, not exhaustive secret detection or legal/security review. Report
+vulnerabilities privately using GitHub private vulnerability reporting when available,
+or contact the repository owner privately. Do not post sensitive documents/keys in issues.
+
+The default Docker HTTP recipe is a restricted text-format service using bounded
+process isolation inside the container. Request YAML cannot enable native parsers.
+Use the host-native sandbox service for Office/PDF/OCR/conversion/media workloads.

@@ -2,23 +2,74 @@ name: checks
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.11', '3.14']
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0d8abe699bfb85fec6de9f7adb5ae17292296ff # v6
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy src
-      - run: uv run pytest
-      - run: uv run python scripts/export_schemas.py && git diff --exit-code docs/schemas
+      - name: Native test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap tesseract-ocr
+          if sysctl kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - run: uv sync --locked --all-extras
+      - run: uv run --all-extras ruff check .
+      - run: uv run --all-extras ruff format --check .
+      - run: uv run --all-extras mypy src
+      - run: uv run --all-extras pytest
+      - run: uv run --all-extras python scripts/export_schemas.py && git diff --exit-code docs/schemas
       - run: uv build
-      - run: uv run mkdocs build --strict
-      - run: uv run pip-audit --skip-editable
+      - run: uv run --all-extras mkdocs build --strict
+      - name: Secret patterns
+        run: |
+          if [ -f scripts/check_secrets.py ]; then
+            uv run --all-extras python scripts/check_secrets.py
+          fi
+      - run: uv run --all-extras pip-audit --skip-editable --format cyclonedx-json --output "$RUNNER_TEMP/sbom.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist-and-sbom-py${{ matrix.python }}
+          path: |
+            dist/*
+            ${{ runner.temp }}/sbom.json
+  native-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: astral-sh/setup-uv@d0d8abe699bfb85fec6de9f7adb5ae17292296ff
+        with:
+          python-version: '3.11'
+      - name: Install native integration tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap libreoffice-writer
+          if sysctl kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - run: uv sync --locked --all-extras
+      - name: Real isolated legacy conversion
+        env:
+          CHUNKFORGE_TEST_LEGACY: '1'
+        run: uv run --all-extras pytest tests/contract/test_native_tools.py -k real_isolated_legacy -q
+      - name: Build non-root container recipe
+        run: docker build -f deploy/docker/Dockerfile -t chunkforge:ci .
+      - name: Smoke test the core in a restricted container
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=128m --cap-drop ALL --security-opt no-new-privileges --entrypoint /app/.venv/bin/python chunkforge:ci -c "import os; from chunkforge import Pipeline; assert os.getuid() == 10001; r = Pipeline().process_bytes(b'Container offline smoke', filename='x.txt'); assert r.coverage.ratio == 1; print('Non-root offline container smoke passed')"
+      - name: Smoke test authenticated container API
+        run: |
+          docker run -d --name chunkforge-smoke --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=128m --cap-drop ALL --security-opt no-new-privileges --env CHUNKFORGE_API_TOKEN=ci-test-token chunkforge:ci
+          trap 'docker rm -f chunkforge-smoke' EXIT
+          docker exec -i chunkforge-smoke /app/.venv/bin/python < scripts/container_api_smoke.py

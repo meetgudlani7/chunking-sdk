@@ -1,0 +1,16 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.14.7",
+  "requests": 20,
+  "clients": 4,
+  "worker_slots": 2,
+  "input_bytes": 11400,
+  "status_counts": {
+    "200": 2,
+    "429": 18
+  },
+  "latency_all_responses_p50_seconds": 0.013981270603835583,
+  "latency_all_responses_p95_seconds": 0.3820009999908507,
+  "post_load_recovery_status": 200,
+  "scope": "Short local saturation experiment, including rejected requests; not sustained throughput or a production SLO."
+}

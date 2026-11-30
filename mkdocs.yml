@@ -2,7 +2,22 @@ site_name: ChunkForge
 nav:
   - Architecture: architecture/design.md
   - Support: formats/support.md
+  - Media setup: formats/media.md
   - Configuration: config/reference.md
+  - API: api/reference.md
+  - Providers: providers/advanced.md
+  - Local deployment: deploy/local.md
+  - Azure Functions: deploy/azure.md
   - Dependencies: dependencies.md
-  - Decisions: adr/0001-local-slice.md
-  - Phase report: phase-0-1-report.md
+  - Release checklist: release-checklist.md
+  - Decisions:
+      - Local slice: adr/0001-local-slice.md
+      - Extraction: adr/0002-formats-and-extraction.md
+      - Isolation: adr/0003-isolated-workers.md
+  - Phase reports:
+      - Bootstrap: phase-0-1-report.md
+      - Formats: phase-2-report.md
+      - Planning: phase-3-report.md
+      - Semantic: phase-4-report.md
+      - Advanced: phase-5-report.md
+      - Hardening: phase-6-report.md

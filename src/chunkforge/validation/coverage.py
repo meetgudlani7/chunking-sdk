@@ -2,7 +2,7 @@ from chunkforge.core.chunk import Chunk
 from chunkforge.core.context import Tokenizer, UnicodeTokenizer
 from chunkforge.core.document import Document
 from chunkforge.core.errors import ChunkForgeError
-from chunkforge.core.source import Model
+from chunkforge.core.source import Model, SourceLocation
 
 
 class Coverage(Model):
@@ -67,6 +67,7 @@ def validate(
         if chunk.kind == "leaf":
             previous = a
         rebuilt = ""
+        expected_native: list[SourceLocation] = []
         cursor = a
         for span in chunk.element_spans:
             element = by_id.get(span.element_id)
@@ -75,8 +76,34 @@ def validate(
             base = element.source[0].char_start
             if base is None or base + span.start != cursor:
                 raise ChunkForgeError("discontinuous element provenance")
+            original = element.source[0]
+            if any(
+                (
+                    original.page,
+                    original.slide,
+                    original.sheet,
+                    original.element_path,
+                    original.time_end,
+                    original.bbox,
+                )
+            ):
+                expected_native.append(
+                    original.model_copy(
+                        update={"char_start": base + span.start, "char_end": base + span.end}
+                    )
+                )
             rebuilt += element.text[span.start : span.end]
             cursor = base + span.end
+        if tuple(expected_native) != chunk.source[1:]:
+            raise ChunkForgeError("native source pointers do not match elements")
+        if chunk.parent_id:
+            parent_range = by_chunk[chunk.parent_id].source[0]
+            if (
+                parent_range.char_start is None
+                or parent_range.char_end is None
+                or not (parent_range.char_start <= a <= b <= parent_range.char_end)
+            ):
+                raise ChunkForgeError("leaf outside parent source range")
         if rebuilt != source_content or cursor != b:
             raise ChunkForgeError("element provenance does not reconstruct chunk")
         if chunk.kind == "leaf":
