@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -30,6 +31,8 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
         "/private/etc",
         "/etc/ld.so.cache",
         "/etc/fonts",
+        "/etc/libreoffice",
+        "/etc/locale.alias",
         "/dev",
     }
     # uv-managed environments can point through an additional interpreter symlink.
@@ -84,8 +87,24 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
         for read_path in sorted(reads):
             if Path(read_path).exists() and read_path not in {str(scratch.resolve()), "/dev"}:
                 wrapped.extend(["--ro-bind", read_path, read_path])
+        # Native libraries need getpwuid/getgrgid without exposing host account files.
+        passwd, group = scratch / "sandbox.passwd", scratch / "sandbox.group"
+        passwd.write_text(f"worker:x:{os.getuid()}:{os.getgid()}:Worker:{scratch}:/bin/false\n")
+        group.write_text(f"worker:x:{os.getgid()}:\n")
         wrapped.extend(
-            ["--bind", str(scratch.resolve()), str(scratch.resolve()), "--chdir", str(scratch)]
+            [
+                "--bind",
+                str(scratch.resolve()),
+                str(scratch.resolve()),
+                "--ro-bind",
+                str(passwd),
+                "/etc/passwd",
+                "--ro-bind",
+                str(group),
+                "/etc/group",
+                "--chdir",
+                str(scratch),
+            ]
         )
         return [*wrapped, "--", *command]
     raise BackendUnavailable("native sandbox is unavailable on this platform")

@@ -2,6 +2,7 @@ site_name: ChunkForge
 nav:
   - Architecture: architecture/design.md
   - Support: formats/support.md
+  - Media setup: formats/media.md
   - Configuration: config/reference.md
   - API: api/reference.md
   - Providers: providers/advanced.md

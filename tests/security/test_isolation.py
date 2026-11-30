@@ -92,3 +92,21 @@ def test_parent_broker_keeps_real_key_out_of_worker(monkeypatch) -> None:
     assert result.diagnostics.provider_calls == 1
     assert result.diagnostics.effective_mode == "advanced"
     assert "synthetic-private-key" not in result.model_dump_json()
+
+
+def test_failed_sandbox_start_does_not_leak_descriptors(monkeypatch) -> None:
+    import psutil
+
+    from chunkforge.core.errors import BackendUnavailable
+    from chunkforge.security import isolation
+
+    def unavailable(*args):
+        raise BackendUnavailable("synthetic missing runtime")
+
+    monkeypatch.setattr(isolation, "sandbox_command", unavailable)
+    process = psutil.Process()
+    before = process.num_fds()
+    for _ in range(10):
+        with pytest.raises(BackendUnavailable, match="synthetic"):
+            process_isolated(b"fixture", filename="fixture.txt")
+    assert process.num_fds() == before
