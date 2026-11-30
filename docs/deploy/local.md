@@ -19,13 +19,17 @@ docker build -f deploy/docker/Dockerfile -t chunkforge:dev .
 docker run --rm -p 127.0.0.1:8000:8000 --env CHUNKFORGE_API_TOKEN chunkforge:dev
 ```
 
-The image runs as UID 10001. Nested bubblewrap namespaces must be permitted by the
-host/container policy. Do not work around failures with privileged mode. Validate
-host policy and the native isolation tests before exposing this service. The
-container recipe has not been executed on the development machine because no
-Docker daemon is installed; it is a pending release gate.
+The image runs as UID 10001. Its default API uses bounded process isolation and
+allows only TXT/Markdown/CSV/TSV/JSON/JSONL/XML/HTML. It requires the token even for
+startup. This deliberately limited recipe avoids requiring privileged containers
+or nested namespace exceptions. Request YAML cannot enable native parsers.
 
-Keep optional models in a read-only volume and configure their paths explicitly.
-No weights are included in the image. Native OCR, conversion and transcription
-binaries require separately audited image variants; the basic image is for text,
-Office and digital PDF extraction.
+For production, use a read-only root filesystem, writable bounded `/tmp`, dropped
+capabilities, a TLS proxy and an egress policy. CI exercises the core and authenticated
+API inside a read-only container with no external network and all capabilities
+dropped. The SDK core container smoke and build have passed; the new authenticated
+API smoke is being verified in CI.
+
+For Office, PDF, OCR, legacy and media workloads, use the host-native sandbox service
+above. A full-format container requires a separately reviewed namespace/seccomp
+policy and is not part of this lightweight recipe. Model weights are never bundled.

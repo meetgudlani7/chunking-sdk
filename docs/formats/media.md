@@ -18,12 +18,16 @@ from pathlib import Path
 from chunkforge import process_isolated
 from chunkforge.config.schema import Config, ParserConfig
 
-config = Config(parser=ParserConfig(
-    enable_media=True,
-    whisper_model="models/whisper-tiny-en/ggml-tiny.en.bin",
-))
+config = Config(
+    parser=ParserConfig(
+        enable_media=True,
+        whisper_model="models/whisper-tiny-en/ggml-tiny.en.bin",
+    )
+)
 result = process_isolated(
-    Path("speech.wav").read_bytes(), filename="speech.wav", config=config,
+    Path("speech.wav").read_bytes(),
+    filename="speech.wav",
+    config=config,
 )
 ```
 

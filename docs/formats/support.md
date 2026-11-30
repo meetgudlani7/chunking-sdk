@@ -23,7 +23,7 @@ All supported families have synthetic fixture or adapter contract tests.
 | ODT/ODS/ODP | Safe ZIP/XML text and basic tables | Limited style/geometry fidelity |
 | RTF, LaTeX | striprtf text / verbatim TeX | No macro/include execution; rich RTF objects excluded |
 | Scientific PDF | Optional local GROBID TEI adapter | Mocked service contract; real service verification pending; SDK only |
-| Legacy DOC/XLS/PPT | Isolated LibreOffice conversion with original identity | Opt-in; contract tested; real macOS sandbox smoke failed, Linux verification pending |
+| Legacy DOC/XLS/PPT | Isolated LibreOffice conversion with original identity | Opt-in; contract tested; real Linux sandbox conversion passed; macOS sandbox smoke failed |
 | Audio/video | Local FFmpeg + whisper.cpp timestamped transcript | Opt-in, licensed local weights required; real CPU transcription tested on macOS; visual/non-speech content excluded |
 
 Unsupported or encrypted inputs return an explicit error. Docling, PaddleOCR,

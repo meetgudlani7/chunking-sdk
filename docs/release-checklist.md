@@ -11,7 +11,7 @@ This is a development snapshot, not a published release candidate.
 - [x] Verify Linux bubblewrap in hosted CI and inspect both Python matrix jobs.
 - [ ] Execute container build and non-root isolated request on a supported host.
 - [x] Real isolated CPU whisper.cpp transcription with timestamped source spans.
-- [ ] Real LibreOffice conversion: macOS sandbox attempt failed; investigate platform support.
+- [x] Real Linux sandbox LibreOffice DOC conversion; macOS remains unsupported in validation.
 - [ ] Evaluate multilingual E5 and local llama.cpp inference with licensed assets.
 - [ ] Audit redistribution notices for each target native binary/model build.
 - [ ] Expand synthetic retrieval evaluation and annotate parser fidelity metrics.

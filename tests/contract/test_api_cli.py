@@ -130,3 +130,27 @@ def test_concurrency_rejection_and_capacity_recovery(monkeypatch) -> None:
         recovered = http.post("/chunk", files={"file": ("c.txt", b"third")})
         assert recovered.status_code == 200
         assert recovered.json()["coverage"]["ratio"] == 1
+
+
+def test_container_policy_requires_auth_and_rejects_native_formats(monkeypatch) -> None:
+    import runpy
+
+    from fastapi.testclient import TestClient
+
+    factory = runpy.run_path("deploy/docker/container_app.py")["factory"]
+    monkeypatch.delenv("CHUNKFORGE_API_TOKEN", raising=False)
+    with pytest.raises(RuntimeError, match="required"):
+        factory()
+    monkeypatch.setenv("CHUNKFORGE_API_TOKEN", "synthetic-container-token")
+    with TestClient(factory()) as http:
+        assert http.post("/chunk").status_code == 401
+        headers = {"Authorization": "Bearer synthetic-container-token"}
+        response = http.post("/chunk", files={"file": ("x.txt", b"text")}, headers=headers)
+        assert response.status_code == 200
+        blocked = http.post(
+            "/chunk",
+            files={"file": ("x.pdf", b"%PDF-1.7")},
+            headers=headers,
+            data={"config_yaml": "parser: {allowed_formats: [pdf]}"},
+        )
+        assert blocked.status_code == 415

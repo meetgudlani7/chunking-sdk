@@ -68,3 +68,8 @@ jobs:
       - name: Smoke test the core in a restricted container
         run: |
           docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=128m --cap-drop ALL --security-opt no-new-privileges --entrypoint /app/.venv/bin/python chunkforge:ci -c "import os; from chunkforge import Pipeline; assert os.getuid() == 10001; r = Pipeline().process_bytes(b'Container offline smoke', filename='x.txt'); assert r.coverage.ratio == 1; print('Non-root offline container smoke passed')"
+      - name: Smoke test authenticated container API
+        run: |
+          docker run -d --name chunkforge-smoke --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=128m --cap-drop ALL --security-opt no-new-privileges --env CHUNKFORGE_API_TOKEN=ci-test-token chunkforge:ci
+          trap 'docker rm -f chunkforge-smoke' EXIT
+          docker exec -i chunkforge-smoke /app/.venv/bin/python < scripts/container_api_smoke.py

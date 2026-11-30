@@ -14,3 +14,9 @@ receives a placeholder only. Hosted access still requires explicit server policy
 A documented process-only mode supports lightweight serverless deployment; it is
 weaker than native isolation and cannot enable legacy/media adapters. Native tests
 on macOS passed. Linux and container verification remain separate release gates.
+
+The default Docker HTTP entry point also uses process-only isolation and a fixed
+lightweight text-format allowlist. Native converters are unavailable through that
+entry point. This permits a non-root, read-only image under standard Docker policy;
+full-format native isolation remains the host service's responsibility. CI checks
+authentication and prevents request YAML from expanding the container format list.

@@ -28,9 +28,10 @@ Ruff and strict mypy pass. Final cross-version/check results are being recorded.
 - [x] Local Python matrix, clean-wheel smoke, schema/build/docs checks.
 - [x] Push Phase 6 and inspect hosted Linux CI; stacked draft PRs #1–#5 exist.
 - [ ] Review/merge the feature stack; no package release or tag created.
-- [ ] Run container on a host with working Docker/native namespace support.
+- [x] Linux container build and restricted non-root core smoke.
+- [ ] Final lightweight container API smoke.
 - [x] Real isolated CPU media transcription and timestamp validation.
-- [ ] Real isolated legacy conversion (macOS attempt failed; no restrictions relaxed).
+- [x] Real isolated Linux legacy conversion; macOS attempt failed.
 - [ ] Real local llama.cpp/GROBID and multilingual E5 evaluation.
 - [ ] Broader held-out retrieval, parser fidelity and sustained-load benchmarks.
 - [ ] Target-specific native/model redistribution audit.
@@ -38,6 +39,6 @@ Ruff and strict mypy pass. Final cross-version/check results are being recorded.
 
 ## Blocked external checks
 
-Docker runtime validation: no local Docker daemon. Cloud deployment and package
+No local Docker daemon; container verification runs in hosted Linux CI. Cloud deployment and package
 publication are intentionally not performed without explicit release authorization.
 Core SDK/API functionality is implemented; release readiness is not yet claimed.
