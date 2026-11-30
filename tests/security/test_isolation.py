@@ -35,7 +35,7 @@ import socket,sys
 blocked=0
 try:
     open(sys.argv[1]).read()
-except PermissionError:
+except (PermissionError, FileNotFoundError):
     blocked += 1
 try:
     socket.create_connection(('1.1.1.1',80),timeout=0.5)

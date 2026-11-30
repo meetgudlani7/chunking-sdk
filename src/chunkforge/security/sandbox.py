@@ -70,9 +70,9 @@ def sandbox_command(command: list[str], scratch: Path, config: Config) -> list[s
             "--tmpfs",
             "/tmp",
         ]
-        for path in sorted(reads):
-            if Path(path).exists() and path not in {str(scratch.resolve()), "/dev"}:
-                wrapped.extend(["--ro-bind", path, path])
+        for read_path in sorted(reads):
+            if Path(read_path).exists() and read_path not in {str(scratch.resolve()), "/dev"}:
+                wrapped.extend(["--ro-bind", read_path, read_path])
         wrapped.extend(
             ["--bind", str(scratch.resolve()), str(scratch.resolve()), "--chdir", str(scratch)]
         )
