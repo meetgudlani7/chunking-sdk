@@ -7,10 +7,11 @@ This is a development snapshot, not a published release candidate.
 - [x] Local semantic inference and mocked advanced-provider failure contracts.
 - [x] Native macOS isolation, malicious-input tests and worker resource limits.
 - [x] Versioned lockfile, API documentation and deployment recipes.
-- [ ] Complete final cross-version verification and record results in Phase 6 report.
+- [x] Cross-version local tests, clean-wheel smoke, schema/build/docs checks.
 - [ ] Verify Linux bubblewrap in hosted CI and inspect both Python matrix jobs.
 - [ ] Execute container build and non-root isolated request on a supported host.
-- [ ] Exercise real LibreOffice and whisper.cpp workflows (contract tests exist).
+- [x] Real isolated CPU whisper.cpp transcription with timestamped source spans.
+- [ ] Real LibreOffice conversion: macOS sandbox attempt failed; investigate platform support.
 - [ ] Evaluate multilingual E5 and local llama.cpp inference with licensed assets.
 - [ ] Audit redistribution notices for each target native binary/model build.
 - [ ] Expand synthetic retrieval evaluation and annotate parser fidelity metrics.

@@ -55,3 +55,11 @@ Tesseract/PDFium, LibreOffice, FFmpeg and whisper.cpp are separate native tools;
 FFmpeg licensing depends on build flags, and LibreOffice includes copyleft code.
 They are not bundled in the wheel. Target-specific redistribution audit is still
 a release gate; this development inventory is not a legal certification.
+
+For the real CPU transcription check, setup explicitly downloaded
+`ggerganov/whisper.cpp` revision `5359861c739e955e79d9a303bcbc70fb988958b1`,
+`ggml-tiny.en.bin`, SHA-256
+`921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f`.
+The [upstream model card](https://huggingface.co/ggerganov/whisper.cpp) declares MIT;
+the upstream SHA-1 was verified before inference. The ignored local model directory
+contains the setup manifest. No weights are committed or downloaded during parsing.

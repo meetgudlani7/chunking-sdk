@@ -84,3 +84,81 @@ def test_media_and_legacy_disabled_by_default() -> None:
         Pipeline(Config(parser=ParserConfig(enable_media=True))).process_bytes(
             b"RIFF", filename="x.wav"
         )
+
+
+def test_real_isolated_cpu_transcription(tmp_path: Path) -> None:
+    import shutil
+    import sys
+
+    from chunkforge import process_isolated
+
+    model = Path("models/whisper-tiny-en/ggml-tiny.en.bin")
+    if (
+        sys.platform != "darwin"
+        or not model.is_file()
+        or not all(
+            shutil.which(binary)
+            for binary in ("say", "ffmpeg", "ffprobe", "whisper-cli", "sandbox-exec")
+        )
+    ):
+        pytest.skip("explicitly installed speech fixture tools and local weights required")
+    speech, wav = tmp_path / "speech.aiff", tmp_path / "speech.wav"
+    subprocess.run(
+        ["say", "-o", str(speech), "The quick brown fox jumps over the lazy dog."],
+        check=True,
+        timeout=20,
+    )
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(speech), "-ar", "16000", "-ac", "1", str(wav)],
+        check=True,
+        timeout=20,
+    )
+    result = process_isolated(
+        wav.read_bytes(),
+        filename="speech.wav",
+        config=Config(parser=ParserConfig(enable_media=True, whisper_model=str(model))),
+    )
+    assert result.coverage.ratio == 1
+    assert "fox" in result.document.original_text.lower()
+    assert all(e.source[0].time_end is not None for e in result.document.elements)
+    assert result.document.metadata["parse_coverage"] == "partial"
+
+
+def test_real_isolated_legacy_conversion(tmp_path: Path) -> None:
+    import os
+    import shutil
+
+    from chunkforge import process_isolated
+
+    if os.environ.get("CHUNKFORGE_TEST_LEGACY") != "1":
+        pytest.skip("explicit native legacy integration job required")
+    binary = shutil.which("libreoffice") or shutil.which("soffice")
+    assert binary, "integration job must install LibreOffice"
+    docx = pytest.importorskip("docx")
+    document = docx.Document()
+    document.add_paragraph("ChunkForge original legacy fixture")
+    source = tmp_path / "fixture.docx"
+    document.save(source)
+    subprocess.run(
+        [
+            binary,
+            "-env:UserInstallation=" + (tmp_path / "fixture-profile").as_uri(),
+            "--headless",
+            "--convert-to",
+            "doc",
+            "--outdir",
+            str(tmp_path),
+            str(source),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=30,
+    )
+    result = process_isolated(
+        source.with_suffix(".doc").read_bytes(),
+        filename="fixture.doc",
+        config=Config(parser=ParserConfig(enable_legacy=True)),
+    )
+    assert "ChunkForge original legacy fixture" in result.document.original_text
+    assert result.coverage.ratio == 1
+    assert result.document.metadata["parse_coverage"] == "partial"
