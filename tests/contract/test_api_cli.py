@@ -96,3 +96,37 @@ def test_api_cannot_enable_hosted_provider_or_choose_model_path() -> None:
             "/chunk", files={"file": ("x.txt", b"hello")}, data={"config_yaml": config}
         )
         assert response.status_code == 422
+
+
+def test_concurrency_rejection_and_capacity_recovery(monkeypatch) -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from fastapi.testclient import TestClient
+
+    from chunkforge import Pipeline
+    from chunkforge.api.app import create_app
+
+    entered, release = threading.Event(), threading.Event()
+    original = Pipeline.process_bytes
+
+    def blocked(self, data, *, filename):
+        entered.set()
+        assert release.wait(5), "test did not release occupied worker"
+        return original(self, data, filename=filename)
+
+    monkeypatch.setattr(Pipeline, "process_bytes", blocked)
+    with TestClient(create_app(max_concurrency=1, isolation="inprocess")) as http:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(http.post, "/chunk", files={"file": ("a.txt", b"first")})
+            try:
+                assert entered.wait(5)
+                rejected = http.post("/chunk", files={"file": ("b.txt", b"second")})
+                assert rejected.status_code == 429
+                assert rejected.json()["error"]["code"] == "concurrency_limit"
+            finally:
+                release.set()
+            assert first.result(timeout=5).status_code == 200
+        recovered = http.post("/chunk", files={"file": ("c.txt", b"third")})
+        assert recovered.status_code == 200
+        assert recovered.json()["coverage"]["ratio"] == 1

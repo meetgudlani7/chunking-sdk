@@ -58,10 +58,12 @@ from chunkforge.strategies.registry import ChunkerRegistry
 from chunkforge.strategies.semantic import SemanticChunker
 from chunkforge.strategies.structural import StructuralChunker
 from chunkforge.strategies.table import RecordChunker, TableChunker
-from chunkforge.validation.coverage import Coverage, validate
+from chunkforge.validation.coverage import Coverage
+from chunkforge.validation.repair import validate_or_repair
 
 
 class Diagnostics(Model):
+    repair_passes: int = 0
     isolation: str = "inprocess"
     worker_peak_rss_bytes: int | None = None
     requested_mode: str = "rule"
@@ -157,6 +159,8 @@ class Pipeline:
             raise ResourceLimit("input exceeds configured byte limit")
         source = Source(data=data, filename=filename)
         fmt = detect(source)
+        if self.config.parser.allowed_formats and fmt not in self.config.parser.allowed_formats:
+            raise UnsupportedFormat("format disabled by server policy")
         if fmt == "image" and not self.config.parser.enable_ocr:
             raise BackendUnavailable("OCR is disabled; explicitly enable parser.enable_ocr")
         if fmt == "legacy" and not self.config.parser.enable_legacy:
@@ -317,19 +321,25 @@ class Pipeline:
             ):
                 raise ResourceLimit("hierarchy output limit")
         chunked = perf_counter()
-        coverage = validate(
+        chunks, coverage, repair_passes = validate_or_repair(
             document,
-            tuple(chunks),
-            self.config.chunking.max_tokens,
-            self.config.chunking.parent_max_tokens,
-            context.tokenizer,
+            chunks,
+            self.config.chunking,
+            context,
+            self.config.validation.max_repair_passes,
         )
+        if (
+            len(chunks) > self.config.limits.max_chunks
+            or sum(len(c.content) for c in chunks) > self.config.limits.max_output_chars
+        ):
+            raise ResourceLimit("repaired output limit")
         return Result(
             document=document,
             chunks=tuple(chunks),
             coverage=coverage,
             diagnostics=Diagnostics(
                 parser=parser.name,
+                repair_passes=repair_passes,
                 parse_quality=assess(document),
                 parser_fallback_reason=parser_fallback_reason,
                 requested_mode=requested_mode,

@@ -145,6 +145,28 @@
     "Diagnostics": {
       "additionalProperties": false,
       "properties": {
+        "repair_passes": {
+          "default": 0,
+          "title": "Repair Passes",
+          "type": "integer"
+        },
+        "isolation": {
+          "default": "inprocess",
+          "title": "Isolation",
+          "type": "string"
+        },
+        "worker_peak_rss_bytes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Worker Peak Rss Bytes"
+        },
         "requested_mode": {
           "default": "rule",
           "title": "Requested Mode",
@@ -173,6 +195,29 @@
           },
           "title": "Stage Timings",
           "type": "object"
+        },
+        "parse_quality": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParseQuality"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "parser_fallback_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parser Fallback Reason"
         },
         "parse_coverage_status": {
           "default": "all decoded source characters retained",
@@ -497,6 +542,35 @@
       "type": "object"
     },
     "JsonValue": {},
+    "ParseQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "extracted_characters": {
+          "title": "Extracted Characters",
+          "type": "integer"
+        },
+        "replacement_characters": {
+          "title": "Replacement Characters",
+          "type": "integer"
+        },
+        "empty_elements": {
+          "title": "Empty Elements",
+          "type": "integer"
+        },
+        "completeness": {
+          "title": "Completeness",
+          "type": "string"
+        }
+      },
+      "required": [
+        "extracted_characters",
+        "replacement_characters",
+        "empty_elements",
+        "completeness"
+      ],
+      "title": "ParseQuality",
+      "type": "object"
+    },
     "SourceLocation": {
       "additionalProperties": false,
       "properties": {

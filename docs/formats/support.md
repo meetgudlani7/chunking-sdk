@@ -1,28 +1,34 @@
-# Support matrix
+# Format support and fidelity
 
-| Format | Extraction | Structure | Provenance | Limitations |
-|---|---|---|---|---|
-| TXT | UTF-8 or BOM-marked UTF-16, strict | Paragraphs | Decoded character spans | Other encodings and binary controls rejected |
-| Markdown | Same, raw syntax preserved | CommonMark top-level blocks and heading tree | Decoded character spans | Nested list/quote internals and tables opaque; no rendering |
-| Other formats | Unsupported error | None | None | Phases 2–6 |
+Coverage refers to extracted canonical text. Parse exclusions and degraded fidelity
+are reported separately; 100% chunk coverage does not prove perfect extraction.
+All supported families have synthetic fixture or adapter contract tests.
 
-Known binary signatures override misleading text extensions. Unknown extensions
-are rejected. Extensionless valid text is TXT. TXT/Markdown cannot be reliably
-distinguished by magic bytes; supported extensions choose their interpretation.
-No OCR, page coordinates, domain classification, semantic embeddings, generated
-headers or parent retrieval chunks are claimed. Markdown HTML remains inert text.
-
-## Phase 2 additions
-
-| Format | Support | Known limits |
+| Format | Extraction and provenance | Limits / verification |
 |---|---|---|
-| CSV/TSV | Quoted records, table cells, row paths | Headers unknown unless provided by a richer format |
-| JSON/JSONL | Verbatim syntax, top-level array/line record pointers | Nested objects stay within their record |
-| XML | Safe validation and verbatim syntax | Detailed tree enrichment pending |
-| HTML | Text, heading tags, DOM paths, simple table cells/spans | Scripts/styles explicitly excluded; no rendering |
-| DOCX | Ordered OOXML text/tables, headers/notes, styles | Nested/vertical table fidelity reported; no invented pages |
-| XLSX | Sheets/cells/merges/formulas/cached values | Embedded objects explicitly excluded |
-| PPTX | Slides, nested groups, text/tables, speaker notes | Non-text shapes explicitly excluded |
-| PDF | pypdf or pdfplumber text, pages and coordinate conventions | No OCR or layout/table-fidelity guarantee |
+| TXT, Markdown | Strict UTF decoding, raw syntax, character spans, heading tree | Nested Markdown syntax remains opaque; no rendering |
+| CSV, TSV | Cells, quoted rows and row references | Headers are not guessed |
+| JSON, JSONL | Verbatim records and JSON pointers | Nested objects remain within records |
+| XML | Safe validation, verbatim syntax | Detailed tree enrichment pending |
+| HTML | Text, heading tree, DOM paths, table spans | Scripts/styles/images explicitly excluded; no remote resources |
+| DOCX | Ordered paragraphs/tables, styles/lists, headers/notes | No invented pages; nested/vertical tables degrade explicitly; relationship enrichment incomplete |
+| XLSX | Sheets/cell ranges, merges, formula text and cached values | No formula evaluation; embedded objects excluded |
+| PPTX | Slides, grouped shapes, tables, notes | Non-text shapes excluded |
+| Digital PDF | pypdf/pdfplumber pages, text and declared coordinates | Layout/table fidelity not guaranteed; backend fallback explicit |
+| Scans/images | Tesseract boxes/confidence; PDF rendering via PDFium | Optional local binaries; real PNG and PDF tests |
+| Python/other code | Verbatim code, Python AST or line boundaries | No code execution; Tree-sitter not integrated |
+| Notebook | Cell source and textual outputs | No execution; rich binary outputs excluded |
+| EML | Headers and text MIME alternatives | Attachments excluded; MSG unsupported |
+| EPUB | Spine/chapter text and supplemental HTML | No DRM or remote resources |
+| ODT/ODS/ODP | Safe ZIP/XML text and basic tables | Limited style/geometry fidelity |
+| RTF, LaTeX | striprtf text / verbatim TeX | No macro/include execution; rich RTF objects excluded |
+| Scientific PDF | Optional local GROBID TEI adapter | Mocked service contract; real service verification pending; SDK only |
+| Legacy DOC/XLS/PPT | Isolated LibreOffice conversion with original identity | Opt-in; contract tested, real conversion pending |
+| Audio/video | Local FFmpeg + whisper.cpp timestamped transcript | Opt-in, licensed local weights required; contract tested; visual/non-speech content excluded |
 
-Install `chunkforge[office,pdf,api]` for the optional dependencies.
+Unsupported or encrypted inputs return an explicit error. Docling, PaddleOCR,
+Unstructured, MSG and Jev are not advertised as integrated. Native conversion and
+transcription require OS sandbox execution; process-only mode cannot enable them.
+
+Optional dependencies are installed via `office`, `pdf`, `ocr`, `extended` and
+`semantic` extras. OCR, converters and transcription also need native tools.

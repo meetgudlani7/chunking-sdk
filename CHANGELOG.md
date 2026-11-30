@@ -40,3 +40,14 @@
 
 Only Phase 0 and Phase 1 are implemented. See docs/phase-0-1-report.md for decisions,
 actual checks, known limitations and subsequent work. Nothing published or deployed.
+
+## 0.6.0.dev0 — 2026-11-30
+
+- Native isolated workers, bounded process-tree resources and parent-only provider
+  credentials; opt-in legacy conversion and media transcription contracts.
+- API authentication policy, rate/concurrency limits, safe multipart schema and
+  lightweight Azure Functions recipe.
+- Bounded provenance-preserving repair, parser allowlists and explicit PDF fallback.
+- Adversarial/property tests, SBOM, secret scanning and release documentation.
+- Development snapshot: platform/container and native integration release gates
+  remain documented in TASKS.md and the Phase 6 report.

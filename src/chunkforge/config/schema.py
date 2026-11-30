@@ -11,6 +11,7 @@ StrategyName = Literal[
 
 
 class ParserConfig(Model):
+    allowed_formats: tuple[str, ...] = ()
     enable_ocr: bool = False
     enable_legacy: bool = False
     enable_media: bool = False
@@ -161,8 +162,13 @@ class IntelligenceConfig(Model):
     fallback: Literal["rule", "error"] = "rule"
 
 
+class ValidationConfig(Model):
+    max_repair_passes: int = Field(default=2, ge=0, le=2)
+
+
 class Config(Model):
     version: Literal[1] = 1
+    validation: ValidationConfig = ValidationConfig()
     parser: ParserConfig = ParserConfig()
     intelligence: IntelligenceConfig = IntelligenceConfig()
     planning: PlanningConfig = PlanningConfig()

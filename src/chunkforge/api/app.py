@@ -80,7 +80,7 @@ def create_app(
     policy = config or Config()
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be positive")
-    app = FastAPI(title="ChunkForge", version="0.2.0")
+    app = FastAPI(title="ChunkForge", version="0.6.0.dev0")
     app.add_middleware(BodyLimit, maximum=policy.limits.max_input_bytes + 131072)
     semaphore = asyncio.Semaphore(max_concurrency)
     ledger = BudgetLedger()
@@ -158,6 +158,13 @@ def create_app(
                             {"error": {"code": "invalid_configuration"}}, status_code=422
                         )
                     candidate = loads_yaml(config_yaml)
+                    candidate = candidate.model_copy(
+                        update={
+                            "parser": candidate.parser.model_copy(
+                                update={"allowed_formats": policy.parser.allowed_formats}
+                            )
+                        }
+                    )
                     if (
                         candidate.parser.enable_ocr != policy.parser.enable_ocr
                         or candidate.parser.enable_legacy != policy.parser.enable_legacy

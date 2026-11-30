@@ -68,9 +68,15 @@ def process_isolated(
         chunking = chunking.model_copy(
             update={"tokenizer_path": str(Path(chunking.tokenizer_path).resolve())}
         )
+    parser_policy = config.parser
+    if parser_policy.whisper_model:
+        parser_policy = parser_policy.model_copy(
+            update={"whisper_model": str(Path(parser_policy.whisper_model).resolve())}
+        )
     config = config.model_copy(
         update={
             "chunking": chunking,
+            "parser": parser_policy,
             "intelligence": config.intelligence.model_copy(update={"embeddings": embeddings}),
         }
     )
