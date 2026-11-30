@@ -16,8 +16,8 @@ checks. Optional dependencies remain separate; no paid service is mandatory.
 
 ## Actual verification
 
-- Python 3.14.7: 141 tests passed. Python 3.11.9: 140 tests passed, followed
-  by all 7 API/CLI tests including the new concurrency regression.
+- Python 3.14.7 and 3.11.9: 142 tests passed on each, including real CPU
+  transcription. The separately gated legacy test was added afterward.
 - Clean Python 3.11 core-only wheel installation processed text with full coverage.
 - Wheel/sdist and strict MkDocs builds passed.
 - Ruff checks and formatting passed; strict mypy passed for 80 source files.
@@ -35,14 +35,16 @@ after saturation succeeded. The report includes all-response latency, so it must
 not be interpreted as successful-request throughput. Results are in
 `benchmarks/results/load-local.json`; rerun `uv run --all-extras python benchmarks/load.py`.
 
-Hosted CI exposed a Linux-only type error, fixed in a follow-up commit. Current
-Linux runtime verification is still in progress.
+Hosted CI exposed Linux-only type and interpreter mount errors, fixed in follow-up
+commits. Both Python 3.11 and 3.14 Linux jobs now pass, including native sandbox
+tests. Run: https://github.com/meetgudlani7/chunking-sdk/actions/runs/46356320573 .
+CI omits local model weights, so its real embedding/tokenizer tests skip explicitly.
 
 ## Limitations and remaining work
 
-Linux isolation and the Docker recipe require runtime verification. LibreOffice,
-FFmpeg/whisper.cpp, GROBID and local llama.cpp integrations have contract tests;
-real transcription/service inference verification remains pending. A real macOS
+The Docker recipe and LibreOffice require separate native verification. Real
+FFmpeg/whisper.cpp CPU transcription passed in a network-disabled macOS sandbox.
+GROBID and local llama.cpp have mocked contracts; real service inference remains pending. A real macOS
 LibreOffice conversion attempt failed under the sandbox (converter exit 1); no
 filesystem or network restrictions were relaxed to conceal that failure.
 Multilingual E5 is configured but has not been evaluated locally. The four-query

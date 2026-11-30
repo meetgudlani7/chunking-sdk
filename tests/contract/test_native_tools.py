@@ -154,6 +154,34 @@ def test_real_isolated_legacy_conversion(tmp_path: Path) -> None:
         capture_output=True,
         timeout=30,
     )
+    # This fixture-only probe retains native stderr for platform troubleshooting.
+    from chunkforge.security.sandbox import sandbox_command
+
+    probe = subprocess.run(
+        sandbox_command(
+            [
+                binary,
+                "-env:UserInstallation=" + (tmp_path / "probe-profile").as_uri(),
+                "--headless",
+                "--convert-to",
+                "docx",
+                "--outdir",
+                str(tmp_path),
+                str(source.with_suffix(".doc")),
+            ],
+            tmp_path,
+            Config(),
+        ),
+        env={
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "HOME": str(tmp_path),
+            "TMPDIR": str(tmp_path),
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert probe.returncode == 0, probe.stderr
     result = process_isolated(
         source.with_suffix(".doc").read_bytes(),
         filename="fixture.doc",

@@ -8,7 +8,7 @@ This is a development snapshot, not a published release candidate.
 - [x] Native macOS isolation, malicious-input tests and worker resource limits.
 - [x] Versioned lockfile, API documentation and deployment recipes.
 - [x] Cross-version local tests, clean-wheel smoke, schema/build/docs checks.
-- [ ] Verify Linux bubblewrap in hosted CI and inspect both Python matrix jobs.
+- [x] Verify Linux bubblewrap in hosted CI and inspect both Python matrix jobs.
 - [ ] Execute container build and non-root isolated request on a supported host.
 - [x] Real isolated CPU whisper.cpp transcription with timestamped source spans.
 - [ ] Real LibreOffice conversion: macOS sandbox attempt failed; investigate platform support.

@@ -20,13 +20,14 @@ User authorized continuation through all phases with incremental feature branche
 
 Phase 0/1: 70 tests on Python 3.11 and 3.14; Phase 2: 88; Phase 3: 94;
 Phase 4: 100 including real offline BGE; Phase 5: 124 including real PNG/PDF OCR.
-Phase 6: 142 tests on Python 3.11; final Python 3.14 run in progress. See phase reports for scope.
+Phase 6: 142 tests on each of Python 3.11 and 3.14; Linux matrix also passes. See phase reports for scope.
 Ruff and strict mypy pass. Final cross-version/check results are being recorded.
 
 ## Pending release gates
 
 - [x] Local Python matrix, clean-wheel smoke, schema/build/docs checks.
-- [ ] Push Phase 6 and inspect hosted Linux CI; complete stacked PR workflow.
+- [x] Push Phase 6 and inspect hosted Linux CI; stacked draft PRs #1–#5 exist.
+- [ ] Review/merge the feature stack; no package release or tag created.
 - [ ] Run container on a host with working Docker/native namespace support.
 - [x] Real isolated CPU media transcription and timestamp validation.
 - [ ] Real isolated legacy conversion (macOS attempt failed; no restrictions relaxed).
